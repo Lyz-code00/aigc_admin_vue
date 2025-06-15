@@ -746,6 +746,108 @@ const remainingRouter: AppRouteRecordRaw[] = [
         component: () => import('@/views/iot/plugin/detail/index.vue')
       }
     ]
+  },
+  {
+    path: '/toolset',
+    component: Layout,
+    name: 'ToolSet',
+    meta: {
+      title: '工具集合管理',
+      icon: 'ep:tools',
+      alwaysShow: true
+    },
+    children: [
+      {
+        path: 'category',
+        component: () => import('@/views/toolset/category/index.vue'),
+        name: 'ToolSetCategory',
+        meta: {
+          title: '分类管理',
+          icon: 'ep:folder'
+        }
+      },
+      {
+        path: 'website',
+        component: () => import('@/views/toolset/website/index.vue'),
+        name: 'ToolSetWebsite',
+        meta: {
+          title: '网站管理',
+          icon: 'ep:link'
+        }
+      }
+    ]
+  },
+  {
+    path: '/usage',
+    component: Layout,
+    name: 'UsageGeneration',
+    meta: {
+      title: '使用生成管理',
+      icon: 'ep:data-analysis',
+      alwaysShow: true
+    },
+    children: [
+      {
+        path: 'management',
+        component: () => import('@/views/usage/management/index.vue'),
+        name: 'UsageManagement',
+        meta: {
+          title: '使用管理',
+          icon: 'ep:user-filled'
+        }
+      },
+      {
+        path: 'generation',
+        component: () => import('@/views/usage/generation/index.vue'),
+        name: 'GenerationStatus',
+        meta: {
+          title: '生成情况',
+          icon: 'ep:document'
+        }
+      }
+    ]
+  },
+  {
+    path: '/training',
+    component: Layout,
+    name: 'TrainingManagement',
+    meta: {
+      title: '实训管理',
+      icon: 'ep:school',
+      alwaysShow: true
+    },
+    children: [
+      {
+        path: 'resource',
+        component: () => import('@/views/training/resource/index.vue'),
+        name: 'TrainingResource',
+        meta: {
+          title: '实训资源',
+          icon: 'ep:collection'
+        }
+      },
+      {
+        path: 'resource/create',
+        component: () => import('@/views/training/resource/create.vue'),
+        name: 'TrainingResourceCreate',
+        meta: {
+          title: '创建实训资源',
+          icon: 'ep:plus',
+          noTagsView: true,
+          hidden: true,
+          activeMenu: '/training/resource'
+        }
+      },
+      {
+        path: 'task',
+        component: () => import('@/views/training/task/index.vue'),
+        name: 'TrainingTask',
+        meta: {
+          title: '实训任务',
+          icon: 'ep:list'
+        }
+      }
+    ]
   }
 ]
 
