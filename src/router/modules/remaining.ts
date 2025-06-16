@@ -839,12 +839,48 @@ const remainingRouter: AppRouteRecordRaw[] = [
         }
       },
       {
+        path: 'resource/view/:id',
+        component: () => import('@/views/training/resource/view.vue'),
+        name: 'TrainingResourceView',
+        meta: {
+          title: '实训资源详情',
+          icon: 'ep:view',
+          noTagsView: true,
+          hidden: true,
+          activeMenu: '/training/resource'
+        }
+      },
+      {
         path: 'task',
         component: () => import('@/views/training/task/index.vue'),
         name: 'TrainingTask',
         meta: {
           title: '实训任务',
           icon: 'ep:list'
+        }
+      },
+      {
+        path: 'task/review',
+        component: () => import('@/views/training/task/review.vue'),
+        name: 'TrainingTaskReview',
+        meta: {
+          title: '实训任务批阅',
+          icon: 'ep:edit',
+          noTagsView: false,
+          hidden: true,
+          activeMenu: '/training/task'
+        }
+      },
+      {
+        path: 'task/grading',
+        component: () => import('@/views/training/task/grading.vue'),
+        name: 'TrainingTaskGrading',
+        meta: {
+          title: '实训作业评分',
+          icon: 'ep:edit',
+          noTagsView: false,
+          hidden: true,
+          activeMenu: '/training/task'
         }
       }
     ]

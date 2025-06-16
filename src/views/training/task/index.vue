@@ -1,6 +1,6 @@
 <template>
-  <!-- 搜索工作栏 -->
-  <ContentWrap>
+    <!-- 搜索工作栏 -->
+    <ContentWrap>
     <el-form
       ref="queryFormRef"
       :inline="true"
@@ -17,15 +17,30 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="发布班级" prop="className">
+      <el-form-item label="资源类别" prop="category">
         <el-select
-          v-model="queryParams.className"
+          v-model="queryParams.category"
           class="!w-240px"
           clearable
-          placeholder="请选择发布班级"
+          placeholder="请选择资源类别"
         >
           <el-option
-            v-for="item in classOptions"
+            v-for="item in categoryOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="类型" prop="difficulty">
+        <el-select
+          v-model="queryParams.difficulty"
+          class="!w-240px"
+          clearable
+          placeholder="请选择类型"
+        >
+          <el-option
+            v-for="item in difficultyOptions"
             :key="item.value"
             :label="item.label"
             :value="item.value"
@@ -39,12 +54,10 @@
           clearable
           placeholder="请选择状态"
         >
-          <el-option
-            v-for="item in statusOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
+          <el-option label="全部" value="" />
+          <el-option label="未开始" value="pending" />
+          <el-option label="进行中" value="processing" />
+          <el-option label="已结束" value="completed" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -56,334 +69,428 @@
           <Icon class="mr-5px" icon="ep:refresh" />
           重置
         </el-button>
+
       </el-form-item>
     </el-form>
   </ContentWrap>
 
-  <!-- 列表 -->
-  <ContentWrap>
-    <el-table v-loading="loading" :data="list">
-      <el-table-column align="center" label="任务编号" prop="id" width="80" />
-      <el-table-column align="center" label="任务名称" prop="name" show-overflow-tooltip />
-      <el-table-column align="center" label="实训资源" prop="resourceName" show-overflow-tooltip />
-      <el-table-column align="center" label="发布班级" prop="classes" show-overflow-tooltip>
-        <template #default="scope">
-          <el-tag v-for="cls in scope.row.classes" :key="cls" class="mr-5px mb-5px">
-            {{ cls }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column
-        :formatter="dateFormatter"
-        align="center"
-        label="开始时间"
-        prop="startTime"
-        width="160"
-      />
-      <el-table-column
-        :formatter="dateFormatter"
-        align="center"
-        label="结束时间"
-        prop="endTime"
-        width="160"
-      />
-      <el-table-column align="center" label="状态" prop="status" width="100">
-        <template #default="scope">
-          <el-tag
-            :type="scope.row.status === 'pending' ? 'warning' : 
-                  scope.row.status === 'in_progress' ? 'primary' : 
-                  scope.row.status === 'completed' ? 'success' : 'info'"
-          >
-            {{ 
-              scope.row.status === 'pending' ? '未开始' : 
-              scope.row.status === 'in_progress' ? '进行中' : 
-              scope.row.status === 'completed' ? '已完成' : '已取消'
-            }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column align="center" label="操作" width="180">
-        <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            @click="handleView(scope.row.id)"
-          >
-            查看
-          </el-button>
-          <el-button
-            link
-            type="primary"
-            @click="handleUpdate(scope.row)"
-          >
-            编辑
-          </el-button>
-          <el-button
-            link
-            type="danger"
-            @click="handleDelete(scope.row.id)"
-          >
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <!-- 分页 -->
-    <Pagination
-      v-model:limit="queryParams.pageSize"
-      v-model:page="queryParams.pageNo"
-      :total="total"
-      @pagination="getList"
-    />
-  </ContentWrap>
 
-  <!-- 编辑弹窗 -->
-  <el-dialog v-model="editVisible" :title="editTitle" width="500px">
-    <el-form
-      ref="editFormRef"
-      v-loading="editLoading"
-      :model="editForm"
-      :rules="editRules"
-      label-width="100px"
-    >
-      <el-form-item label="任务名称" prop="name">
-        <el-input v-model="editForm.name" placeholder="请输入任务名称" />
-      </el-form-item>
-      <el-form-item label="发布班级" prop="classes">
-        <el-select
-          v-model="editForm.classes"
-          multiple
-          class="!w-full"
-          placeholder="请选择发布班级"
-        >
-          <el-option
-            v-for="item in classOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
+    <div v-loading="listLoading" class="task-list">
+      <div v-for="(task, index) in pagedList" :key="index" class="task-item">
+        <div class="task-main">
+          <div class="task-header">
+            <h3 class="task-title">{{ task.title }}</h3>
+      
+
+          </div>
+          <div class="task-status-tags">
+            <div class="status-tag">
+              <span class="tag-label">待批</span>
+              <el-tag type="warning" effect="plain" size="small">{{ task.submissions }}</el-tag>
+            </div>
+            <div class="status-tag">
+              <span class="tag-label">已批</span>
+              <el-tag type="success" effect="plain" size="small">{{ task.reviewedCount }}</el-tag>
+            </div>
+            <div class="status-tag">
+              <span class="tag-label">已交</span>
+              <el-tag type="primary" effect="plain" size="small">{{ task.submitted }}</el-tag>
+            </div>
+            <div class="status-tag">
+              <span class="tag-label">未交</span>
+              <el-tag type="danger" effect="plain" size="small">{{ task.notSubmitted }}</el-tag>
+            </div>
+          </div>
+          <div class="task-info">
+            <span class="task-classes"><i class="el-icon-user-solid"></i> {{ task.classes }}</span>
+            <span class="task-resource"><i class="el-icon-link"></i> 使用资源: {{ task.resourceName || '-' }}</span>
+            <span class="task-time"><i class="el-icon-time"></i> 作答时间: {{ task.startTime }} 至 {{ task.endTime }}</span>
+          </div>
+        </div>
+        <div class="task-side">
+          <el-button type="primary" class="review-btn" @click="handleReview(task)">批阅</el-button>
+          <el-tag size="default" :type="statusFilter(task.status)" class="task-status-tag">{{ statusTextFilter(task.status) }}</el-tag>
+        </div>
+      </div>
+
+      <div v-if="pagedList.length === 0" class="empty-list">
+        <span>暂无实训任务</span>
+      </div>
+      <el-pagination
+        v-if="filteredList.length > 0"
+        class="mt-20px flex justify-center"
+        background
+        layout="prev, pager, next, jumper, total"
+        :total="filteredList.length"
+        :page-size="pageSize"
+        v-model:current-page="currentPage"
+        @current-change="handlePageChange"
+      />
+    </div>
+
+    <el-dialog :title="dialogTitle" v-model:visible="dialogVisible" width="80%" :close-on-click-modal="false">
+      <task-form
+        ref="taskForm"
+        :class-options="classOptions"
+        :resource-list="resourceList"
+        @close="dialogVisible = false"
+        @refresh-list="getList"
+      />
+    </el-dialog>
+
+    <el-dialog title="创建实训任务" v-model:visible="createTaskVisible" width="70%">
+      <el-form ref="createForm" :model="createTaskForm" label-width="100px">
+        <el-form-item label="任务标题" prop="title">
+          <el-input v-model="createTaskForm.title" placeholder="请输入任务标题"/>
+        </el-form-item>
+        <el-form-item label="班级" prop="classes">
+          <el-select v-model="createTaskForm.classes" multiple placeholder="请选择班级">
+            <el-option
+              v-for="item in classOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="时间范围" prop="timeRange">
+          <el-date-picker
+            v-model="createTaskForm.timeRange"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            style="width: 100%;"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="实训时间" prop="trainingTime">
-        <el-date-picker
-          v-model="editForm.trainingTime"
-          type="datetimerange"
-          start-placeholder="开始时间"
-          end-placeholder="结束时间"
-          class="!w-full"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-select v-model="editForm.status" class="!w-full" placeholder="请选择状态">
-          <el-option
-            v-for="item in statusOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
+        </el-form-item>
+        <el-form-item label="任务详情" prop="content">
+          <el-input
+            v-model="createTaskForm.content"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入任务详情"
           />
-        </el-select>
-      </el-form-item>
-    </el-form>
-    <template #footer>
-      <el-button :disabled="editLoading" type="primary" @click="submitEdit">确 定</el-button>
-      <el-button @click="editVisible = false">取 消</el-button>
-    </template>
-  </el-dialog>
+        </el-form-item>
+        <el-form-item label="附件">
+          <el-upload
+            action="#"
+            :auto-upload="false"
+            :on-change="handleFileChange"
+            :file-list="fileList"
+            multiple
+            :limit="5"
+          >
+            <el-button size="small" type="primary">点击上传</el-button>
+            <template #tip>
+              <div class="el-upload__tip">支持多种格式文件，单个文件不超过10MB</div>
+            </template>
+          </el-upload>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createTaskVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitCreateTask">确定</el-button>
+      </template>
+    </el-dialog>
+
 </template>
 
-<script lang="ts" setup>
-import { dateFormatter } from '@/utils/formatTime'
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
 
-defineOptions({ name: 'TrainingTask' })
-
-const message = useMessage() // 消息弹窗
-const { t } = useI18n() // 国际化
-
-const loading = ref(false) // 列表的加载中
-const total = ref(0) // 列表的总页数
-const list = ref([]) // 实训任务表格数据
-const queryParams = reactive({
-  pageNo: 1,
-  pageSize: 10,
-  name: '',
-  className: undefined,
-  status: undefined
-})
-const queryFormRef = ref() // 搜索的表单
-
-// 班级选项
-const classOptions = [
-  { value: '软件工程1班', label: '软件工程1班' },
-  { value: '软件工程2班', label: '软件工程2班' },
-  { value: '计算机科学1班', label: '计算机科学1班' },
-  { value: '计算机科学2班', label: '计算机科学2班' },
-  { value: '网络工程1班', label: '网络工程1班' }
+const categoryOptions = [
+  { value: '', label: '全部' },
+  { value: 'text', label: '文本' },
+  { value: 'video', label: '视频' },
+  { value: 'image', label: '图片' }
 ]
-
-// 状态选项
+const difficultyOptions = [
+  { value: '', label: '全部' },
+  { value: 'easy', label: '简单' },
+  { value: 'medium', label: '中等' },
+  { value: 'hard', label: '困难' }
+]
 const statusOptions = [
+  { value: '', label: '全部' },
   { value: 'pending', label: '未开始' },
-  { value: 'in_progress', label: '进行中' },
-  { value: 'completed', label: '已完成' },
-  { value: 'canceled', label: '已取消' }
+  { value: 'processing', label: '进行中' },
+  { value: 'completed', label: '已结束' }
+]
+const classOptions = [
+  { value: '', label: '全部班级' },
+  { value: '高一1班', label: '高一1班' },
+  { value: '高一2班', label: '高一2班' },
+  { value: '高二1班', label: '高二1班' },
+  { value: '高三1班', label: '高三1班' },
+  { value: '高三2班', label: '高三2班' }
 ]
 
-// 编辑弹窗
-const editVisible = ref(false)
-const editTitle = ref('')
-const editLoading = ref(false)
-const editForm = reactive({
-  id: undefined,
+const queryFormRef = ref()
+const queryParams = ref({
   name: '',
-  resourceId: undefined,
-  resourceName: '',
-  classes: [],
-  trainingTime: [],
-  status: ''
+  category: '',
+  difficulty: '',
+  status: '',
 })
-const editRules = reactive({
-  name: [{ required: true, message: '任务名称不能为空', trigger: 'blur' }],
-  classes: [{ required: true, message: '发布班级不能为空', trigger: 'change' }],
-  trainingTime: [{ required: true, message: '实训时间不能为空', trigger: 'change' }],
-  status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
-})
-const editFormRef = ref()
 
-// 模拟数据
-const mockData = [
+const list = [
   {
     id: 1,
-    name: 'Vue组件开发实训任务',
-    resourceId: 1,
-    resourceName: 'Vue组件开发实训',
-    classes: ['软件工程1班', '软件工程2班'],
-    startTime: '2024-06-01 10:00:00',
-    endTime: '2024-06-10 18:00:00',
-    status: 'pending'
+    title: '实训任务一',
+    name: '实训任务一',
+    classes: '高一1班, 高一2班',
+    startTime: '2024-06-01 08:00',
+    endTime: '2024-06-10 18:00',
+    status: 'pending',
+    category: 'text',
+    difficulty: 'easy',
+    resourceName: '资源A',
+    submissions: 10,
+    reviewedCount: 5,
+    submitted: 15,
+    notSubmitted: 5
   },
   {
     id: 2,
-    name: 'React状态管理任务',
-    resourceId: 2,
-    resourceName: 'React状态管理',
-    classes: ['计算机科学1班', '计算机科学2班'],
-    startTime: '2024-05-20 09:00:00',
-    endTime: '2024-05-25 17:00:00',
-    status: 'in_progress'
+    title: '实训任务二',
+    name: '实训任务二',
+    classes: '高二1班',
+    startTime: '2024-06-05 09:00',
+    endTime: '2024-06-15 17:00',
+    status: 'processing',
+    category: 'video',
+    difficulty: 'medium',
+    resourceName: '资源B',
+    submissions: 8,
+    reviewedCount: 8,
+    submitted: 16,
+    notSubmitted: 2
   },
   {
     id: 3,
-    name: 'UI设计基础任务',
-    resourceId: 3,
-    resourceName: 'UI设计基础',
-    classes: ['网络工程1班'],
-    startTime: '2024-05-10 14:00:00',
-    endTime: '2024-05-15 16:00:00',
-    status: 'completed'
+    title: '实训任务三',
+    name: '实训任务三',
+    classes: '高三1班, 高三2班',
+    startTime: '2024-06-10 10:00',
+    endTime: '2024-06-20 16:00',
+    status: 'completed',
+    category: 'image',
+    difficulty: 'hard',
+    resourceName: '资源C',
+    submissions: 0,
+    reviewedCount: 20,
+    submitted: 20,
+    notSubmitted: 0
   }
 ]
 
-/** 查询实训任务列表 */
-const getList = async () => {
-  loading.value = true
-  try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 过滤数据
-    const filteredData = mockData.filter(item => {
-      const matchName = !queryParams.name || item.name.includes(queryParams.name)
-      const matchClass = !queryParams.className || item.classes.includes(queryParams.className)
-      const matchStatus = !queryParams.status || item.status === queryParams.status
-      return matchName && matchClass && matchStatus
-    })
-    
-    list.value = filteredData
-    total.value = filteredData.length
-  } finally {
-    loading.value = false
-  }
-}
-
-/** 搜索按钮操作 */
-const handleQuery = () => {
-  queryParams.pageNo = 1
-  getList()
-}
-
-/** 重置按钮操作 */
-const resetQuery = () => {
-  queryFormRef.value.resetFields()
-  handleQuery()
-}
-
-/** 查看按钮操作 */
-const handleView = (id: number) => {
-  message.info('查看实训任务：' + id)
-}
-
-/** 编辑按钮操作 */
-const handleUpdate = (row: any) => {
-  editTitle.value = '编辑实训任务'
-  editForm.id = row.id
-  editForm.name = row.name
-  editForm.resourceId = row.resourceId
-  editForm.resourceName = row.resourceName
-  editForm.classes = [...row.classes]
-  editForm.trainingTime = [new Date(row.startTime), new Date(row.endTime)]
-  editForm.status = row.status
-  editVisible.value = true
-}
-
-/** 提交编辑 */
-const submitEdit = async () => {
-  // 校验表单
-  if (!editFormRef) return
-  const valid = await editFormRef.value.validate()
-  if (!valid) return
-  
-  // 提交请求
-  editLoading.value = true
-  try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    // 更新本地数据
-    const index = mockData.findIndex(item => item.id === editForm.id)
-    if (index !== -1) {
-      mockData[index].name = editForm.name
-      mockData[index].classes = [...editForm.classes]
-      mockData[index].startTime = editForm.trainingTime[0].toLocaleString()
-      mockData[index].endTime = editForm.trainingTime[1].toLocaleString()
-      mockData[index].status = editForm.status
-    }
-    
-    message.success('修改成功')
-    editVisible.value = false
-    await getList()
-  } finally {
-    editLoading.value = false
-  }
-}
-
-/** 删除按钮操作 */
-const handleDelete = async (id: number) => {
-  try {
-    // 删除的二次确认
-    await message.delConfirm()
-    // 模拟删除操作
-    const index = mockData.findIndex(item => item.id === id)
-    if (index !== -1) {
-      mockData.splice(index, 1)
-    }
-    message.success(t('common.delSuccess'))
-    // 刷新列表
-    await getList()
-  } catch {}
-}
-
-// 初始化
-onMounted(() => {
-  getList()
+const listLoading = ref(false)
+const dialogTitle = ref('任务详情')
+const dialogVisible = ref(false)
+const createTaskVisible = ref(false)
+const createTaskForm = ref({
+  title: '',
+  classes: [],
+  timeRange: [],
+  content: '',
 })
-</script> 
+const fileList = ref([])
+const resourceList = ref([])
+
+// 分页相关
+const pageSize = ref(10)
+const currentPage = ref(1)
+
+const filteredList = computed(() => {
+  let result = list
+  if (queryParams.value.name) {
+    result = result.filter(item => item.title.includes(queryParams.value.name))
+  }
+  if (queryParams.value.category) {
+    result = result.filter(item => item.category === queryParams.value.category)
+  }
+  if (queryParams.value.difficulty) {
+    result = result.filter(item => item.difficulty === queryParams.value.difficulty)
+  }
+  if (queryParams.value.status) {
+    result = result.filter(item => item.status === queryParams.value.status)
+  }
+  return result
+})
+
+const pagedList = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filteredList.value.slice(start, start + pageSize.value)
+})
+
+function handleQuery() {
+  currentPage.value = 1
+}
+function resetQuery() {
+  queryParams.value = { name: '', category: '', difficulty: '', status: '' }
+  currentPage.value = 1
+}
+function handleCreate() {
+  createTaskVisible.value = true
+}
+function handleReview(task: any) {
+  // 跳转到批阅页面，并传递任务ID
+  router.push({
+    path: '/training/task/review',
+    query: { id: task.id, title: task.title }
+  })
+}
+function getList() {
+  // 模拟刷新
+}
+function handleFileChange() {
+  // 文件上传模拟
+}
+function submitCreateTask() {
+  // 创建任务模拟
+  createTaskVisible.value = false
+}
+function handlePageChange(page: number) {
+  currentPage.value = page
+}
+// 状态颜色
+function statusFilter(status: string) {
+  if (status === 'pending') return 'warning'
+  if (status === 'processing') return 'primary'
+  if (status === 'completed') return 'success'
+  return 'info'
+}
+// 状态文本
+function statusTextFilter(status: string) {
+  if (status === 'pending') return '未开始'
+  if (status === 'processing') return '进行中'
+  if (status === 'completed') return '已结束'
+  return '未知'
+}
+function difficultyLabel(val: string) {
+  const found = difficultyOptions.find(item => item.value === val)
+  return found ? found.label : '-'
+}
+
+const router = useRouter()
+</script>
+
+<style lang="scss" scoped>
+
+.task-list {
+  background-color: #f5f7fa;
+  border-radius: 4px;
+  padding: 10px;
+  min-height: 400px;
+  
+  .task-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    background-color: #fff;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
+    
+    .task-main {
+      flex: 1;
+      min-width: 0;
+      margin-right: 32px;
+    }
+    .task-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 120px;
+      justify-content: center;
+      .review-btn {
+        width:  80px;
+        font-size: 16px;
+        margin-bottom: 16px;
+      }
+      .task-status-tag {
+        margin-top: 0;
+      }
+    }
+    
+    .task-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      
+      .task-title {
+        margin: 0;
+        font-size: 18px;
+        color: #303133;
+        flex: 1;
+      }
+    }
+    
+    .task-status-tags {
+      display: flex;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      
+      .status-tag {
+        display: flex;
+        align-items: center;
+        margin-right: 24px;
+        margin-bottom: 8px;
+        
+        .tag-label {
+          margin-right: 8px;
+          color: #606266;
+          font-size: 14px;
+        }
+      }
+    }
+    
+    .task-info {
+      display: flex;
+      color: #909399;
+      font-size: 14px;
+      flex-wrap: wrap;
+      
+      .task-classes {
+        margin-right: 24px;
+        margin-bottom: 8px;
+        
+        i {
+          margin-right: 4px;
+        }
+      }
+      
+      .task-time {
+        margin-right: 24px;
+        margin-bottom: 8px;
+        
+        i {
+          margin-right: 4px;
+        }
+      }
+      
+      .task-status {
+        margin-bottom: 8px;
+        
+        i {
+          margin-right: 4px;
+        }
+      }
+    }
+  }
+  
+  .empty-list {
+    height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #909399;
+    font-size: 14px;
+  }
+}
+</style> 

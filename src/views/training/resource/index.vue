@@ -355,7 +355,7 @@ const handleCreate = () => {
 
 /** 查看按钮操作 */
 const handleView = (id: number) => {
-  message.info('查看实训资源：' + id)
+  router.push(`/training/resource/view/${id}`)
 }
 
 /** 发布按钮操作 */
