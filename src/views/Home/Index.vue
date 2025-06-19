@@ -1,422 +1,1187 @@
 <template>
-  <div>
-    <el-card shadow="never">
-      <el-skeleton :loading="loading" animated>
-        <el-row :gutter="16" justify="space-between">
-          <el-col :xl="12" :lg="12" :md="12" :sm="24" :xs="24">
-            <div class="flex items-center">
-              <el-avatar :src="avatar" :size="70" class="mr-16px">
-                <img src="@/assets/imgs/avatar.gif" alt="" />
-              </el-avatar>
-              <div>
-                <div class="text-20px">
-                  {{ t('workplace.welcome') }} {{ username }} {{ t('workplace.happyDay') }}
+  <div class="big-screen">
+    <!-- 顶部信息栏 -->
+    <div class="header">
+      <div class="title">数据汇聚统计可视化平台</div>
+      <div class="date-time">{{ nowTime }}</div>
+    </div>
+
+    <!-- 顶部数据卡片 -->
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
+            <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+          </svg>
+        </div>
+        <div class="metric-content">
+          <div class="metric-label">数据集总数</div>
+          <count-to class="metric-number" :start-val="0" :end-val="totalMetrics.datasets" :duration="2600" />
+          <span class="unit">个</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+          </svg>
+        </div>
+        <div class="metric-content">
+          <div class="metric-label">模型总数</div>
+          <count-to class="metric-number" :start-val="0" :end-val="totalMetrics.models" :duration="2600" />
+          <span class="unit">个</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
+            <path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/>
+          </svg>
+        </div>
+        <div class="metric-content">
+          <div class="metric-label">调用次数</div>
+          <count-to class="metric-number" :start-val="0" :end-val="totalMetrics.calls" :duration="2600" />
+          <span class="unit">次</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
+            <path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/>
+          </svg>
+        </div>
+        <div class="metric-content">
+          <div class="metric-label">知识库数量</div>
+          <count-to class="metric-number" :start-val="0" :end-val="totalMetrics.knowledge" :duration="2600" />
+          <span class="unit">个</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- 第一行：Token使用总览 -->
+      <el-row :gutter="24">
+        <el-col :span="8">
+          <!-- Token总量监控 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-pie-chart icon-prefix"></i>
+                Token总量监控
+              </span>
+            </div>
+            <div class="token-overview">
+              <div class="token-total">
+                <div class="big-number">{{ formatNumber(tokenData.total) }}</div>
+                <div class="label">总Token额度</div>
+              </div>
+              <div class="token-details">
+                <div class="token-item">
+                  <i class="el-icon-circle-check" style="color: #67C23A; margin-right: 4px;"></i>
+                  <span class="label">已使用</span>
+                  <span class="value">{{ formatNumber(tokenData.used) }}</span>
                 </div>
-                <div class="mt-10px text-14px text-gray-500">
-                  {{ t('workplace.toady') }}，20℃ - 32℃！
+                <div class="token-item">
+                  <i class="el-icon-warning" style="color: #E6A23C; margin-right: 4px;"></i>
+                  <span class="label">剩余可用</span>
+                  <span class="value">{{ formatNumber(tokenData.remaining) }}</span>
+                </div>
+              </div>
+              <div class="token-chart">
+                <echart :options="tokenRingOptions" :height="200" />
+              </div>
+            </div>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <!-- 多模态Token使用详情 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-data-analysis icon-prefix"></i>
+                多模态Token使用详情
+              </span>
+            </div>
+            <div class="token-modality">
+              <div class="modality-chart">
+                <echart :options="modalityPieOptions" :height="200" />
+              </div>
+              <div class="modality-legend">
+                <div v-for="(item, index) in tokenModalityData" :key="index" class="modality-legend-item">
+                  <div class="color-dot" :style="{backgroundColor: item.color}"></div>
+                  <div class="modality-info">
+                    <div class="modality-name">
+                      <i v-if="item.name === '文本'" class="el-icon-document" style="margin-right: 4px;"></i>
+                      <i v-else-if="item.name === '图片'" class="el-icon-picture" style="margin-right: 4px;"></i>
+                      <i v-else-if="item.name === '音频'" class="el-icon-microphone" style="margin-right: 4px;"></i>
+                      <i v-else-if="item.name === '视频'" class="el-icon-video-camera" style="margin-right: 4px;"></i>
+                      {{ item.name }}
+                    </div>
+                    <div class="modality-value">{{ formatNumber(item.used) }} / {{ formatNumber(item.total) }}</div>
+                  </div>
+                  <div class="modality-percent">{{ Math.floor(item.used / item.total * 100) }}%</div>
                 </div>
               </div>
             </div>
-          </el-col>
-          <el-col :xl="12" :lg="12" :md="12" :sm="24" :xs="24">
-            <div class="h-70px flex items-center justify-end lt-sm:mt-10px">
-              <div class="px-8px text-right">
-                <div class="mb-16px text-14px text-gray-400">{{ t('workplace.project') }}</div>
-                <CountTo
-                  class="text-20px"
-                  :start-val="0"
-                  :end-val="totalSate.project"
-                  :duration="2600"
-                />
-              </div>
-              <el-divider direction="vertical" />
-              <div class="px-8px text-right">
-                <div class="mb-16px text-14px text-gray-400">{{ t('workplace.toDo') }}</div>
-                <CountTo
-                  class="text-20px"
-                  :start-val="0"
-                  :end-val="totalSate.todo"
-                  :duration="2600"
-                />
-              </div>
-              <el-divider direction="vertical" border-style="dashed" />
-              <div class="px-8px text-right">
-                <div class="mb-16px text-14px text-gray-400">{{ t('workplace.access') }}</div>
-                <CountTo
-                  class="text-20px"
-                  :start-val="0"
-                  :end-val="totalSate.access"
-                  :duration="2600"
-                />
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <!-- Token使用趋势图 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-data-line icon-prefix"></i>
+                Token使用趋势图
+              </span>
+              <div class="card-toolbar">
+                <el-radio-group v-model="tokenTrendType" size="small">
+                  <el-radio-button label="text">文本</el-radio-button>
+                  <el-radio-button label="image">图片</el-radio-button>
+                  <el-radio-button label="audio">音频</el-radio-button>
+                  <el-radio-button label="video">视频</el-radio-button>
+                </el-radio-group>
               </div>
             </div>
-          </el-col>
-        </el-row>
-      </el-skeleton>
-    </el-card>
+            <div class="token-trend-chart">
+              <echart :options="tokenTrendOptions" :height="260" />
+            </div>
+          </div>
+        </el-col>
+      </el-row>
+
+      <!-- 第二行：AIGC工具使用分析 -->
+      <el-row :gutter="24" class="mt-24">
+        <el-col :span="8">
+          <!-- 工具跳转统计 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-position icon-prefix"></i>
+                工具跳转统计
+              </span>
+            </div>
+            <div class="tool-jump-chart">
+              <echart :options="toolJumpOptions" :height="200" />
+            </div>
+            <div class="tool-jump-legend">
+              <div v-for="(item, index) in toolJumpData" :key="index" class="legend-item">
+                <div class="color-dot" :style="{backgroundColor: item.color}"></div>
+                <div class="legend-name">{{ item.name }}</div>
+                <div class="legend-value">{{ item.value }}次</div>
+              </div>
+            </div>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <!-- 工具使用趋势 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-trend-charts icon-prefix"></i>
+                工具使用趋势
+              </span>
+            </div>
+            <div class="tool-trend-chart">
+              <echart :options="toolTrendOptions" :height="280" />
+            </div>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <!-- 热门工具排行 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-trophy icon-prefix"></i>
+                热门工具排行
+              </span>
+            </div>
+            <div class="tool-rank-list">
+              <div v-for="(item, index) in toolRankData" :key="index" class="rank-item">
+                <span class="rank-number" :class="'rank-' + (index + 1)">{{ index + 1 }}</span>
+                <span class="rank-name">{{ item.name }}</span>
+                <span class="rank-value">{{ formatNumber(item.value) }}次</span>
+                <span class="rank-change" :class="{
+                  'positive': item.change > 0,
+                  'negative': item.change < 0
+                }">
+                  <i v-if="item.change > 0" class="el-icon-top"></i>
+                  <i v-else-if="item.change < 0" class="el-icon-bottom"></i>
+                  {{ Math.abs(item.change) }}%
+                </span>
+              </div>
+            </div>
+            <div class="tool-rank-chart">
+              <echart :options="toolRankOptions" :height="160" />
+            </div>
+          </div>
+        </el-col>
+      </el-row>
+
+      <!-- 第三行：学生使用情况 -->
+      <el-row :gutter="24" class="mt-24">
+        <el-col :span="8">
+          <!-- 实时在线情况 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-user icon-prefix"></i>
+                近7天活跃趋势
+              </span>
+            </div>
+            <div class="online-chart">
+              <echart :options="onlineTrendOptions" :height="280" />
+            </div>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <!-- 学生注册统计 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-monitor icon-prefix"></i>
+                模型使用分布
+              </span>
+            </div>
+            <div class="model-usage-chart">
+              <echart :options="modelUsageOptions" :height="280" />
+            </div>
+          </div>
+        </el-col>
+        <el-col :span="8">
+          <!-- 学生活跃度分析 -->
+          <div class="data-card">
+            <div class="card-header">
+              <span class="card-title">
+                <i class="el-icon-data-board icon-prefix"></i>
+                用户活跃度分析
+              </span>
+            </div>
+            <div class="active-users">
+              <div class="big-number">{{ formatNumber(activeData.count) }}</div>
+              <div class="label">活跃用户数量</div>
+            </div>
+            <div class="usage-distribution">
+              <div class="sub-title">使用时长分布</div>
+              <echart :options="usageDistOptions" :height="100" />
+            </div>
+            <div class="weekly-activity">
+              <div class="sub-title">周活跃度热力图</div>
+              <echart :options="activityHeatOptions" :height="100" />
+            </div>
+          </div>
+        </el-col>
+      </el-row>
+    </div>
+    
+    <!-- 全屏按钮 -->
+    <div class="fullscreen-btn" @click="toggleFullScreen">
+      <i :class="isFullscreen ? 'el-icon-close' : 'el-icon-full-screen'"></i>
+    </div>
   </div>
-
-  <el-row class="mt-8px" :gutter="8" justify="space-between">
-    <el-col :xl="16" :lg="16" :md="24" :sm="24" :xs="24" class="mb-8px">
-      <el-card shadow="never">
-        <template #header>
-          <div class="h-3 flex justify-between">
-            <span>{{ t('workplace.project') }}</span>
-            <el-link
-              type="primary"
-              :underline="false"
-              href="https://github.com/yudaocode"
-              target="_blank"
-            >
-              {{ t('action.more') }}
-            </el-link>
-          </div>
-        </template>
-        <el-skeleton :loading="loading" animated>
-          <el-row>
-            <el-col
-              v-for="(item, index) in projects"
-              :key="`card-${index}`"
-              :xl="8"
-              :lg="8"
-              :md="8"
-              :sm="24"
-              :xs="24"
-            >
-              <el-card
-                shadow="hover"
-                class="mr-5px mt-5px cursor-pointer"
-                @click="handleProjectClick(item.message)"
-              >
-                <div class="flex items-center">
-                  <Icon
-                    :icon="item.icon"
-                    :size="25"
-                    class="mr-8px"
-                    :style="{ color: item.color }"
-                  />
-                  <span class="text-16px">{{ item.name }}</span>
-                </div>
-                <div class="mt-12px text-12px text-gray-400">{{ t(item.message) }}</div>
-                <div class="mt-12px flex justify-between text-12px text-gray-400">
-                  <span>{{ item.personal }}</span>
-                  <span>{{ formatTime(item.time, 'yyyy-MM-dd') }}</span>
-                </div>
-              </el-card>
-            </el-col>
-          </el-row>
-        </el-skeleton>
-      </el-card>
-
-      <el-card shadow="never" class="mt-8px">
-        <el-skeleton :loading="loading" animated>
-          <el-row :gutter="20" justify="space-between">
-            <el-col :xl="10" :lg="10" :md="24" :sm="24" :xs="24">
-              <el-card shadow="hover" class="mb-8px">
-                <el-skeleton :loading="loading" animated>
-                  <Echart :options="pieOptionsData" :height="280" />
-                </el-skeleton>
-              </el-card>
-            </el-col>
-            <el-col :xl="14" :lg="14" :md="24" :sm="24" :xs="24">
-              <el-card shadow="hover" class="mb-8px">
-                <el-skeleton :loading="loading" animated>
-                  <Echart :options="barOptionsData" :height="280" />
-                </el-skeleton>
-              </el-card>
-            </el-col>
-          </el-row>
-        </el-skeleton>
-      </el-card>
-    </el-col>
-    <el-col :xl="8" :lg="8" :md="24" :sm="24" :xs="24" class="mb-8px">
-      <el-card shadow="never">
-        <template #header>
-          <div class="h-3 flex justify-between">
-            <span>{{ t('workplace.shortcutOperation') }}</span>
-          </div>
-        </template>
-        <el-skeleton :loading="loading" animated>
-          <el-row>
-            <el-col v-for="item in shortcut" :key="`team-${item.name}`" :span="8" class="mb-8px">
-              <div class="flex items-center">
-                <Icon :icon="item.icon" class="mr-8px" :style="{ color: item.color }" />
-                <el-link type="default" :underline="false" @click="handleShortcutClick(item.url)">
-                  {{ item.name }}
-                </el-link>
-              </div>
-            </el-col>
-          </el-row>
-        </el-skeleton>
-      </el-card>
-      <el-card shadow="never" class="mt-8px">
-        <template #header>
-          <div class="h-3 flex justify-between">
-            <span>{{ t('workplace.notice') }}</span>
-            <el-link type="primary" :underline="false">{{ t('action.more') }}</el-link>
-          </div>
-        </template>
-        <el-skeleton :loading="loading" animated>
-          <div v-for="(item, index) in notice" :key="`dynamics-${index}`">
-            <div class="flex items-center">
-              <el-avatar :src="avatar" :size="35" class="mr-16px">
-                <img src="@/assets/imgs/avatar.gif" alt="" />
-              </el-avatar>
-              <div>
-                <div class="text-14px">
-                  <Highlight :keys="item.keys.map((v) => t(v))">
-                    {{ item.type }} : {{ item.title }}
-                  </Highlight>
-                </div>
-                <div class="mt-16px text-12px text-gray-400">
-                  {{ formatTime(item.date, 'yyyy-MM-dd') }}
-                </div>
-              </div>
-            </div>
-            <el-divider />
-          </div>
-        </el-skeleton>
-      </el-card>
-    </el-col>
-  </el-row>
 </template>
-<script lang="ts" setup>
-import { set } from 'lodash-es'
+
+<script setup lang="ts">
+import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import { EChartsOption } from 'echarts'
-import { formatTime } from '@/utils'
+import CountTo from '@/components/CountTo/index.vue'
+import Echart from './components/Echart.vue'
+// import screenfull from 'screenfull'
 
-import { useUserStore } from '@/store/modules/user'
-// import { useWatermark } from '@/hooks/web/useWatermark'
-import type { WorkplaceTotal, Project, Notice, Shortcut } from './types'
-import { pieOptions, barOptions } from './echarts-data'
-import { useRouter } from 'vue-router'
+// 格式化大数字展示
+const formatNumber = (num: number) => {
+  return num.toLocaleString()
+}
 
-defineOptions({ name: 'Index' })
+// 当前时间
+const nowTime = ref('')
+const updateDateTime = () => {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  const weekDay = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()]
+  const hours = String(now.getHours()).padStart(2, '0')
+  const minutes = String(now.getMinutes()).padStart(2, '0')
+  const seconds = String(now.getSeconds()).padStart(2, '0')
+  nowTime.value = `${year}-${month}-${day} ${weekDay} ${hours}:${minutes}:${seconds}`
+}
+let timer: any = null
 
-const { t } = useI18n()
-const router = useRouter()
-const userStore = useUserStore()
-// const { setWatermark } = useWatermark()
-const loading = ref(true)
-const avatar = userStore.getUser.avatar
-const username = userStore.getUser.nickname
-const pieOptionsData = reactive<EChartsOption>(pieOptions) as EChartsOption
-// 获取统计数
-let totalSate = reactive<WorkplaceTotal>({
-  project: 0,
-  access: 0,
-  todo: 0
+onMounted(() => {
+  updateDateTime()
+  timer = setInterval(updateDateTime, 1000)
+  initData()
 })
 
-const getCount = async () => {
-  const data = {
-    project: 40,
-    access: 2340,
-    todo: 10
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
+
+// 总体指标数据
+const totalMetrics = reactive({
+  datasets: 128,
+  models: 56,
+  calls: 1236567,
+  knowledge: 108
+})
+
+// 全屏控制
+const isFullscreen = ref(false)
+const toggleFullScreen = () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen()
+    isFullscreen.value = false
+  } else {
+    document.documentElement.requestFullscreen()
+    isFullscreen.value = true
   }
-  totalSate = Object.assign(totalSate, data)
 }
 
-// 获取项目数
-let projects = reactive<Project[]>([])
-const getProject = async () => {
-  const data = [
+// =============== Token总量监控 ===============
+const tokenData = reactive({
+  total: 900000000,
+  used: 300000000,
+  remaining: 600000000
+})
+
+const tokenRingOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'item',
+    formatter: '{a} <br/>{b}: {c} ({d}%)'
+  },
+  series: [
     {
-      name: 'ruoyi-vue-pro',
-      icon: 'simple-icons:springboot',
-      message: 'github.com/YunaiV/ruoyi-vue-pro',
-      personal: 'Spring Boot 单体架构',
-      time: new Date('2025-01-02'),
-      color: '#6DB33F'
-    },
-    {
-      name: 'yudao-ui-admin-vue3',
-      icon: 'ep:element-plus',
-      message: 'github.com/yudaocode/yudao-ui-admin-vue3',
-      personal: 'Vue3 + element-plus 管理后台',
-      time: new Date('2025-02-03'),
-      color: '#409EFF'
-    },
-    {
-      name: 'yudao-ui-mall-uniapp',
-      icon: 'icon-park-outline:mall-bag',
-      message: 'github.com/yudaocode/yudao-ui-mall-uniapp',
-      personal: 'Vue3 + uniapp 商城手机端',
-      time: new Date('2025-03-04'),
-      color: '#ff4d4f'
-    },
-    {
-      name: 'yudao-cloud',
-      icon: 'material-symbols:cloud-outline',
-      message: 'github.com/YunaiV/yudao-cloud',
-      personal: 'Spring Cloud 微服务架构',
-      time: new Date('2025-04-05'),
-      color: '#1890ff'
-    },
-    {
-      name: 'yudao-ui-admin-vben',
-      icon: 'devicon:antdesign',
-      message: 'github.com/yudaocode/yudao-ui-admin-vben',
-      personal: 'Vue3 + vben5(antd) 管理后台',
-      time: new Date('2025-05-06'),
-      color: '#e18525'
-    },
-    {
-      name: 'yudao-ui-admin-uniapp',
-      icon: 'ant-design:mobile',
-      message: 'github.com/yudaocode/yudao-ui-admin-uniapp',
-      personal: 'Vue3 + uniapp 管理手机端',
-      time: new Date('2025-06-01'),
-      color: '#2979ff'
+      name: 'Token使用',
+      type: 'pie',
+      radius: ['60%', '85%'],
+      avoidLabelOverlap: false,
+      label: {
+        show: true,
+        position: 'center',
+        formatter: '{d}%',
+        fontSize: 24,
+        fontWeight: 'bold',
+        color: '#409EFF'
+      },
+      emphasis: {
+        label: {
+          show: true,
+          fontSize: 28,
+          fontWeight: 'bold'
+        }
+      },
+      data: [
+        { value: tokenData.used, name: '已使用', itemStyle: { color: '#409EFF' } },
+        { value: tokenData.remaining, name: '剩余可用', itemStyle: { color: '#E8F4FD' } }
+      ]
     }
   ]
-  projects = Object.assign(projects, data)
-}
+})
 
-// 获取通知公告
-let notice = reactive<Notice[]>([])
-const getNotice = async () => {
-  const data = [
+// =============== 多模态Token使用详情 ===============
+const tokenModalityData = reactive([
+  { name: '文本', used: 450000000, total: 900000000, color: '#409EFF' },
+  { name: '图片', used: 15000, total: 30000, color: '#67C23A' },
+  { name: '音频', used: 7500000, total: 15000000, color: '#E6A23C' },
+  { name: '视频', used: 15000, total: 30000, color: '#F56C6C' }
+])
+
+const modalityPieOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'item',
+    formatter: '{a} <br/>{b}: {c} ({d}%)'
+  },
+  series: [
     {
-      title: '系统支持 JDK 8/17/21，Vue 2/3',
-      type: '技术兼容性',
-      keys: ['JDK', 'Vue'],
-      date: new Date()
-    },
-    {
-      title: '后端提供 Spring Boot 2.7/3.2 + Cloud 双架构',
-      type: '架构灵活性',
-      keys: ['Boot', 'Cloud'],
-      date: new Date()
-    },
-    {
-      title: '全部开源，个人与企业可 100% 直接使用，无需授权',
-      type: '开源免授权',
-      keys: ['无需授权'],
-      date: new Date()
-    },
-    {
-      title: '国内使用最广泛的快速开发平台，远超 10w+ 企业使用',
-      type: '广泛企业认可',
-      keys: ['最广泛', '10w+'],
-      date: new Date()
+      name: 'Token使用',
+      type: 'pie',
+      radius: ['60%', '85%'],
+      avoidLabelOverlap: false,
+      label: {
+        show: true,
+        position: 'center',
+        formatter: '{d}%',
+        fontSize: 24,
+        fontWeight: 'bold',
+        color: '#409EFF'
+      },
+      emphasis: {
+        label: {
+          show: true,
+          fontSize: 28,
+          fontWeight: 'bold'
+        }
+      },
+      data: tokenModalityData.map(item => ({
+        name: item.name,
+        value: item.used,
+        itemStyle: { color: item.color }
+      }))
     }
   ]
-  notice = Object.assign(notice, data)
-}
+})
 
-// 获取快捷入口
-let shortcut = reactive<Shortcut[]>([])
+// =============== Token使用趋势图 ===============
+const tokenTrendType = ref('text')
+const tokenTrendData = reactive({
+  text: [120, 132, 101, 134, 90, 230, 210],
+  image: [60, 72, 81, 84, 70, 30, 50],
+  audio: [80, 92, 91, 94, 80, 130, 120],
+  video: [40, 32, 31, 34, 30, 50, 40]
+})
+const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 
-const getShortcut = async () => {
-  const data = [
+const tokenTrendOptions = computed(() => ({
+  tooltip: {
+    trigger: 'axis'
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    containLabel: true
+  },
+  xAxis: {
+    type: 'category',
+    data: days,
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' }
+  },
+  yAxis: {
+    type: 'value',
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' },
+    splitLine: { lineStyle: { color: '#F3F4F6' } }
+  },
+  series: [
     {
-      name: '首页',
-      icon: 'ion:home-outline',
-      url: '/',
-      color: '#1fdaca'
-    },
-    {
-      name: '商城中心',
-      icon: 'ep:shop',
-      url: '/mall/home',
-      color: '#ff6b6b'
-    },
-    {
-      name: 'AI 大模型',
-      icon: 'tabler:ai',
-      url: '/ai/chat',
-      color: '#7c3aed'
-    },
-    {
-      name: 'ERP 系统',
-      icon: 'simple-icons:erpnext',
-      url: '/erp/home',
-      color: '#3fb27f'
-    },
-    {
-      name: 'CRM 系统',
-      icon: 'simple-icons:civicrm',
-      url: '/crm/backlog',
-      color: '#4daf1bc9'
-    },
-    {
-      name: 'IoT 物联网',
-      icon: 'fa-solid:hdd',
-      url: '/iot/home',
-      color: '#1a73e8'
+      name: tokenTrendType.value === 'text' ? '文本' : 
+            tokenTrendType.value === 'image' ? '图片' : 
+            tokenTrendType.value === 'audio' ? '音频' : '视频',
+      data: tokenTrendData[tokenTrendType.value],
+      type: 'line',
+      smooth: true,
+      lineStyle: { width: 3, color: '#409EFF' },
+      areaStyle: { color: 'rgba(64,158,255,0.1)' },
+      itemStyle: { color: '#409EFF' }
     }
   ]
-  shortcut = Object.assign(shortcut, data)
-}
+}))
 
-// 用户来源
-const getUserAccessSource = async () => {
-  const data = [
-    { value: 335, name: 'analysis.directAccess' },
-    { value: 310, name: 'analysis.mailMarketing' },
-    { value: 234, name: 'analysis.allianceAdvertising' },
-    { value: 135, name: 'analysis.videoAdvertising' },
-    { value: 1548, name: 'analysis.searchEngines' }
-  ]
-  set(
-    pieOptionsData,
-    'legend.data',
-    data.map((v) => t(v.name))
-  )
-  pieOptionsData!.series![0].data = data.map((v) => {
-    return {
-      name: t(v.name),
-      value: v.value
-    }
-  })
-}
-const barOptionsData = reactive<EChartsOption>(barOptions) as EChartsOption
+// =============== 工具跳转统计 ===============
+const toolJumpData = reactive([
+  { name: 'AI写作', value: 1200, color: '#409EFF' },
+  { name: '智能绘图', value: 900, color: '#67C23A' },
+  { name: '语音合成', value: 600, color: '#E6A23C' },
+  { name: '视频生成', value: 300, color: '#F56C6C' }
+])
 
-// 周活跃量
-const getWeeklyUserActivity = async () => {
-  const data = [
-    { value: 13253, name: 'analysis.monday' },
-    { value: 34235, name: 'analysis.tuesday' },
-    { value: 26321, name: 'analysis.wednesday' },
-    { value: 12340, name: 'analysis.thursday' },
-    { value: 24643, name: 'analysis.friday' },
-    { value: 1322, name: 'analysis.saturday' },
-    { value: 1324, name: 'analysis.sunday' }
-  ]
-  set(
-    barOptionsData,
-    'xAxis.data',
-    data.map((v) => t(v.name))
-  )
-  set(barOptionsData, 'series', [
+const toolJumpOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'item',
+    formatter: '{a} <br/>{b}: {c} ({d}%)'
+  },
+  series: [
     {
-      name: t('analysis.activeQuantity'),
-      data: data.map((v) => v.value),
-      type: 'bar'
+      name: '工具跳转',
+      type: 'pie',
+      radius: '70%',
+      center: ['50%', '50%'],
+      label: {
+        show: false
+      },
+      data: toolJumpData.map(item => ({
+        name: item.name,
+        value: item.value,
+        itemStyle: { color: item.color }
+      }))
     }
-  ])
-}
+  ]
+})
 
-const getAllApi = async () => {
-  await Promise.all([
-    getCount(),
-    getProject(),
-    getNotice(),
-    getShortcut(),
-    getUserAccessSource(),
-    getWeeklyUserActivity()
-  ])
-  loading.value = false
-}
+// =============== 工具使用趋势 ===============
+const toolTrendOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'axis'
+  },
+  legend: {
+    data: ['AI写作', '智能绘图', '语音合成', '视频生成'],
+    textStyle: { color: '#6B7280' },
+    bottom: 0
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '10%',
+    containLabel: true
+  },
+  xAxis: {
+    type: 'category',
+    data: days,
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' }
+  },
+  yAxis: {
+    type: 'value',
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' },
+    splitLine: { lineStyle: { color: '#F3F4F6' } }
+  },
+  series: [
+    { name: 'AI写作', data: [120, 132, 101, 134, 90, 230, 210], type: 'line', smooth: true },
+    { name: '智能绘图', data: [220, 182, 191, 234, 290, 330, 310], type: 'line', smooth: true },
+    { name: '语音合成', data: [150, 232, 201, 154, 190, 330, 410], type: 'line', smooth: true },
+    { name: '视频生成', data: [320, 332, 301, 334, 390, 330, 320], type: 'line', smooth: true }
+  ]
+})
 
-const handleProjectClick = (message: string) => {
-  window.open(`https://${message}`, '_blank')
-}
+// =============== 热门工具排行 ===============
+const toolRankData = reactive([
+  { name: 'AI写作', value: 1200, change: 12 },
+  { name: '智能绘图', value: 900, change: -5 },
+  { name: '语音合成', value: 600, change: 8 },
+  { name: '视频生成', value: 300, change: 0 }
+])
 
-const handleShortcutClick = (url: string) => {
-  router.push(url)
-}
+const toolRankOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: {
+      type: 'shadow'
+    }
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    top: '3%',
+    containLabel: true
+  },
+  xAxis: {
+    type: 'value',
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' },
+    splitLine: { lineStyle: { color: '#F3F4F6' } }
+  },
+  yAxis: {
+    type: 'category',
+    data: toolRankData.map(item => item.name).reverse(),
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' }
+  },
+  series: [
+    {
+      name: '使用次数',
+      type: 'bar',
+      data: toolRankData.map((item, index) => ({
+        value: item.value,
+        itemStyle: { 
+          color: '#409EFF',
+          borderRadius: [0, 4, 4, 0]
+        }
+      })).reverse()
+    }
+  ]
+})
 
-getAllApi()
+// =============== 近7天活跃趋势 ===============
+const onlineTrendOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'axis'
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    containLabel: true
+  },
+  xAxis: {
+    type: 'category',
+    data: ['1月1日', '1月2日', '1月3日', '1月4日', '1月5日', '1月6日', '1月7日'],
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' }
+  },
+  yAxis: {
+    type: 'value',
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' },
+    splitLine: { lineStyle: { color: '#F3F4F6' } }
+  },
+  series: [
+    {
+      name: '活跃用户',
+      data: [820, 932, 901, 934, 1290, 1330, 1320],
+      type: 'line',
+      smooth: true,
+      lineStyle: { width: 3, color: '#409EFF' },
+      areaStyle: { 
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: [{
+            offset: 0, color: 'rgba(64,158,255,0.3)'
+          }, {
+            offset: 1, color: 'rgba(64,158,255,0.05)'
+          }]
+        }
+      },
+      itemStyle: { color: '#409EFF' }
+    }
+  ]
+})
+
+// =============== 模型使用分布 ===============
+const modelUsageOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: {
+      type: 'shadow'
+    }
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    containLabel: true
+  },
+  xAxis: {
+    type: 'category',
+    data: ['生成式AI', '图像识别', '语音识别', '机器翻译', '应用场景分析'],
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' }
+  },
+  yAxis: {
+    type: 'value',
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' },
+    splitLine: { lineStyle: { color: '#F3F4F6' } }
+  },
+  series: [
+    {
+      name: '使用次数',
+      data: [320, 302, 341, 374, 390],
+      type: 'bar',
+      itemStyle: {
+        color: '#409EFF',
+        borderRadius: [4, 4, 0, 0]
+      }
+    }
+  ]
+})
+
+// =============== 学生活跃度分析 ===============
+const activeData = reactive({
+  count: 2345
+})
+
+const usageDistOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'axis'
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    top: '3%',
+    containLabel: true
+  },
+  xAxis: {
+    type: 'category',
+    data: ['0-10分钟', '10-30分钟', '30-60分钟', '1-2小时', '2小时以上'],
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280', fontSize: 10 }
+  },
+  yAxis: {
+    type: 'value',
+    show: false
+  },
+  series: [
+    {
+      name: '人数',
+      data: [300, 800, 900, 250, 95],
+      type: 'bar',
+      itemStyle: { 
+        color: '#67C23A',
+        borderRadius: [4, 4, 0, 0]
+      }
+    }
+  ]
+})
+
+// 周活跃度热力图
+const activityHeatOptions = reactive<EChartsOption>({
+  tooltip: {
+    position: 'top'
+  },
+  grid: {
+    height: '60%',
+    top: '10%'
+  },
+  xAxis: {
+    type: 'category',
+    data: ['上午', '下午', '晚上'],
+    splitArea: { show: true },
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' }
+  },
+  yAxis: {
+    type: 'category',
+    data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+    splitArea: { show: true },
+    axisLine: { lineStyle: { color: '#E5E7EB' } },
+    axisLabel: { color: '#6B7280' }
+  },
+  visualMap: {
+    min: 0,
+    max: 25,
+    calculable: true,
+    orient: 'horizontal',
+    left: 'center',
+    bottom: '5%',
+    textStyle: { color: '#6B7280' },
+    show: false
+  },
+  series: [
+    {
+      name: '活跃度',
+      type: 'heatmap',
+      data: [
+        [0,0,5],[0,1,10],[0,2,15],
+        [1,0,8],[1,1,12],[1,2,18],
+        [2,0,6],[2,1,14],[2,2,20],
+        [3,0,7],[3,1,13],[3,2,19],
+        [4,0,9],[4,1,15],[4,2,21],
+        [5,0,4],[5,1,8],[5,2,12],
+        [6,0,3],[6,1,7],[6,2,11]
+      ].map(item => [item[1], item[0], item[2]]),
+      label: { show: false },
+      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } },
+      itemStyle: {
+        borderRadius: 2
+      }
+    }
+  ]
+})
+
+// 初始化数据
+const initData = () => {
+  // 这里可以添加模拟数据定时更新的逻辑
+}
 </script>
+
+<style scoped>
+.big-screen {
+  width: 100%;
+  min-height: 100vh;
+  background-color: #F5F8FB;
+  position: relative;
+  padding: 20px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.title {
+  font-size: 26px;
+  font-weight: 600;
+  color: #1F2937;
+}
+
+.date-time {
+  font-size: 14px;
+  color: #6B7280;
+}
+
+/* 顶部指标卡片 */
+.metrics-row {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.metric-card {
+  flex: 1;
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  transition: all 0.3s ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+
+.metric-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16px;
+  font-size: 28px;
+}
+
+.metric-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.metric-card:nth-child(1) .metric-icon {
+  background: #E8F4FD;
+  color: #409EFF;
+}
+
+.metric-card:nth-child(2) .metric-icon {
+  background: #F0F9FF;
+  color: #67C23A;
+}
+
+.metric-card:nth-child(3) .metric-icon {
+  background: #FEF3C7;
+  color: #E6A23C;
+}
+
+.metric-card:nth-child(4) .metric-icon {
+  background: #FEE2E2;
+  color: #F56C6C;
+}
+
+.metric-content {
+  flex: 1;
+}
+
+.metric-label {
+  font-size: 14px;
+  color: #6B7280;
+  margin-bottom: 4px;
+}
+
+.metric-number {
+  font-size: 28px;
+  font-weight: 600;
+  color: #1F2937;
+}
+
+.unit {
+  font-size: 14px;
+  color: #6B7280;
+  margin-left: 4px;
+}
+
+/* 数据卡片 */
+.data-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 24px;
+  height: 100%;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  transition: all 0.3s ease;
+}
+
+.data-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1F2937;
+  display: flex;
+  align-items: center;
+}
+
+.icon-prefix {
+  margin-right: 8px;
+  font-size: 20px;
+  color: #409EFF;
+}
+
+.mt-24 {
+  margin-top: 24px;
+}
+
+/* Token总量监控 */
+.token-overview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.token-total {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.big-number {
+  font-size: 36px;
+  font-weight: 700;
+  color: #1F2937;
+}
+
+.token-details {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 20px;
+}
+
+.token-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.token-item .label {
+  font-size: 14px;
+  color: #6B7280;
+  margin-bottom: 4px;
+}
+
+.token-item .value {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1F2937;
+}
+
+/* 多模态Token使用详情 */
+.token-modality {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modality-chart {
+  display: flex;
+  justify-content: center;
+}
+
+.modality-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modality-legend-item {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  background: #F9FAFB;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.modality-legend-item:hover {
+  background: #F3F4F6;
+  transform: translateX(4px);
+}
+
+.modality-info {
+  flex: 1;
+  margin-left: 12px;
+}
+
+.modality-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1F2937;
+}
+
+.modality-value {
+  font-size: 12px;
+  color: #6B7280;
+  margin-top: 2px;
+}
+
+.modality-percent {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1F2937;
+}
+
+/* 工具跳转统计 */
+.tool-jump-legend {
+  margin-top: 20px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.color-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 12px;
+}
+
+.legend-name {
+  flex: 1;
+  font-size: 14px;
+  color: #6B7280;
+}
+
+.legend-value {
+  font-weight: 600;
+  color: #1F2937;
+}
+
+/* 热门工具排行 */
+.tool-rank-list {
+  margin-bottom: 20px;
+}
+
+.rank-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #F9FAFB;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.rank-item:hover {
+  background: #F3F4F6;
+}
+
+.rank-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  margin-right: 12px;
+}
+
+.rank-1 {
+  background: #FFD700;
+  color: #FFFFFF;
+}
+
+.rank-2 {
+  background: #C0C0C0;
+  color: #FFFFFF;
+}
+
+.rank-3 {
+  background: #CD7F32;
+  color: #FFFFFF;
+}
+
+.rank-number:not(.rank-1):not(.rank-2):not(.rank-3) {
+  background: #E5E7EB;
+  color: #6B7280;
+}
+
+.rank-name {
+  flex: 1;
+  font-size: 14px;
+  color: #1F2937;
+}
+
+.rank-value {
+  width: 80px;
+  text-align: right;
+  font-weight: 600;
+  color: #1F2937;
+}
+
+.rank-change {
+  width: 60px;
+  text-align: right;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.positive {
+  color: #10B981;
+}
+
+.negative {
+  color: #EF4444;
+}
+
+/* 活跃度分析 */
+.label {
+  font-size: 14px;
+  color: #6B7280;
+}
+
+.sub-title {
+  font-size: 14px;
+  margin-bottom: 12px;
+  color: #6B7280;
+  font-weight: 500;
+}
+
+/* 全屏按钮 */
+.fullscreen-btn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 48px;
+  height: 48px;
+  background-color: #FFFFFF;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+  z-index: 100;
+}
+
+.fullscreen-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+}
+
+.fullscreen-btn i {
+  font-size: 20px;
+  color: #6B7280;
+}
+
+/* 适配移动端 */
+@media (max-width: 768px) {
+  .metrics-row {
+    flex-wrap: wrap;
+  }
+  
+  .metric-card {
+    flex: 1 1 calc(50% - 12px);
+    min-width: 0;
+  }
+  
+  .el-col {
+    margin-bottom: 24px;
+  }
+}
+</style>
