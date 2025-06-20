@@ -200,13 +200,13 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { DICT_TYPE, getStrDictOptions } from '@/utils/dict'
 
-const categoryOptions = [
+// 从系统字典获取资源类别选项
+const categoryOptions = computed(() => [
   { value: '', label: '全部' },
-  { value: 'text', label: '文本' },
-  { value: 'video', label: '视频' },
-  { value: 'image', label: '图片' }
-]
+  ...getStrDictOptions(DICT_TYPE.TRAINING_RESOURCE_CATEGORY)
+])
 const difficultyOptions = [
   { value: '', label: '全部' },
   { value: 'easy', label: '简单' },

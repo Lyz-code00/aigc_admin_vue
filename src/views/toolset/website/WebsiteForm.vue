@@ -24,14 +24,15 @@
         <el-input v-model="formData.url" placeholder="请输入网站链接" />
       </el-form-item>
       <el-form-item label="网站图片" prop="imageUrl">
-        <el-input v-model="formData.imageUrl" placeholder="请输入网站图片URL" />
-        <div class="mt-2" v-if="formData.imageUrl">
-          <el-image
-            :src="formData.imageUrl"
-            style="width: 100px; height: 100px"
-            fit="cover"
-          />
-        </div>
+        <UploadImg
+          v-model="formData.imageUrl"
+          :width="'120px'"
+          :height="'120px'"
+          :file-size="2"
+          :show-delete="true"
+          :disabled="formLoading"
+        />
+        <div class="text-xs text-gray-500 mt-1">支持 jpg、png、gif 格式，大小不超过 2MB</div>
       </el-form-item>
       <el-form-item label="网站简介" prop="description">
         <el-input
@@ -65,6 +66,7 @@
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
+import { UploadImg } from '@/components/UploadFile'
 
 defineOptions({ name: 'WebsiteForm' })
 
@@ -76,14 +78,16 @@ const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
-  id: undefined,
+  id: undefined as number | undefined,
   name: '',
-  categoryId: undefined,
+  categoryId: undefined as number | undefined,
+  categoryName: '',
   url: '',
   imageUrl: '',
   description: '',
   sort: 0,
-  status: CommonStatusEnum.ENABLE
+  status: CommonStatusEnum.ENABLE,
+  createTime: ''
 })
 const formRules = reactive({
   name: [{ required: true, message: '网站名称不能为空', trigger: 'blur' }],
@@ -203,7 +207,7 @@ const submitForm = async () => {
     // 模拟API请求
     await new Promise(resolve => setTimeout(resolve, 500))
     
-    const data = { ...formData.value }
+    const data: any = { ...formData.value }
     // 获取分类名称
     const category = categoryOptions.value.find(item => item.id === data.categoryId)
     data.categoryName = category ? category.name : ''
@@ -213,13 +217,13 @@ const submitForm = async () => {
       const maxId = Math.max(...mockData.map(item => item.id), 0)
       data.id = maxId + 1
       data.createTime = new Date().toISOString().replace('T', ' ').substring(0, 19)
-      mockData.push(data)
+      mockData.push(data as any)
       message.success(t('common.createSuccess'))
     } else {
       // 模拟更新操作
       const index = mockData.findIndex(item => item.id === data.id)
       if (index !== -1) {
-        mockData[index] = { ...mockData[index], ...data }
+        Object.assign(mockData[index], data)
       }
       message.success(t('common.updateSuccess'))
     }
@@ -237,11 +241,13 @@ const resetForm = () => {
     id: undefined,
     name: '',
     categoryId: undefined,
+    categoryName: '',
     url: '',
     imageUrl: '',
     description: '',
     sort: 0,
-    status: CommonStatusEnum.ENABLE
+    status: CommonStatusEnum.ENABLE,
+    createTime: ''
   }
   formRef.value?.resetFields()
 }

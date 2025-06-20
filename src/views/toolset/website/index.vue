@@ -74,12 +74,7 @@
       <el-table-column align="center" label="编号" prop="id" />
       <el-table-column align="center" label="网站名称" prop="name" show-overflow-tooltip />
       <el-table-column align="center" label="所属分类" prop="categoryName" show-overflow-tooltip />
-      <el-table-column align="center" label="网站链接" prop="url" show-overflow-tooltip>
-        <template #default="scope">
-          <el-link type="primary" :href="scope.row.url" target="_blank">{{ scope.row.url }}</el-link>
-        </template>
-      </el-table-column>
-      <el-table-column align="center" label="网站图片" prop="imageUrl">
+      <el-table-column align="center" label="网站图片" prop="imageUrl" width="120">
         <template #default="scope">
           <el-image
             v-if="scope.row.imageUrl"
@@ -87,10 +82,12 @@
             :preview-src-list="[scope.row.imageUrl]"
             style="width: 60px; height: 60px"
             fit="cover"
+            :preview-teleported="true"
           />
-          <span v-else>-</span>
+          <span v-else class="text-gray-400">暂无图片</span>
         </template>
       </el-table-column>
+
       <el-table-column align="center" label="排序" prop="sort" />
       <el-table-column align="center" label="状态" prop="status">
         <template #default="scope">
