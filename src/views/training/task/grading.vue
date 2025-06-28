@@ -155,6 +155,19 @@
               v-model="comment"
             />
             
+            <div class="quick-comments">
+              <div class="quick-comments-label">推荐评语：</div>
+              <el-tag 
+                v-for="(quickComment, index) in quickComments" 
+                :key="index"
+                class="quick-comment-tag"
+                @click="addQuickComment(quickComment)"
+                type="info"
+                effect="plain"
+              >
+                {{ quickComment }}
+              </el-tag>
+            </div>
 
           </div>
         </el-card>
@@ -284,6 +297,20 @@ const saving = ref(false)
 const canPreview = ref(false)
 const hasNext = ref(true)
 
+// 推荐评语
+const quickComments = ref([
+  '作业完成质量较高，思路清晰',
+  '创意表达独特，有个人见解',
+  '操作步骤规范，符合要求',
+  '内容完整，表达清晰',
+  '有一定创新性，值得肯定',
+  '实验态度认真，过程详细',
+  '图文结合恰当，效果良好',
+  '理论结合实践，应用得当',
+  '需要进一步完善细节',
+  '建议加强创新思维训练'
+])
+
 onMounted(() => {
   // 模拟加载学生信息
   loading.value = true
@@ -339,6 +366,14 @@ function handleCommand(command: string) {
     ElMessage.success('开始下载文件: ' + documentName.value)
   } else if (command === 'openNew') {
     ElMessage.info('在新窗口打开文件')
+  }
+}
+
+function addQuickComment(quickCommentText: string) {
+  if (comment.value) {
+    comment.value += '\n' + quickCommentText
+  } else {
+    comment.value = quickCommentText
   }
 }
 </script>
@@ -586,10 +621,23 @@ function handleCommand(command: string) {
     .quick-comments {
       margin-top: 10px;
       
+      .quick-comments-label {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 8px;
+      }
+      
       .quick-comment-tag {
-        margin-right: 5px;
-        margin-bottom: 5px;
+        margin-right: 8px;
+        margin-bottom: 8px;
         cursor: pointer;
+        transition: all 0.2s ease;
+        
+        &:hover {
+          background-color: #409EFF;
+          color: white;
+          border-color: #409EFF;
+        }
       }
     }
   }
