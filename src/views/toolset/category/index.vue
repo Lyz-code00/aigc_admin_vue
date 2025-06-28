@@ -18,12 +18,7 @@
         />
       </el-form-item>
       <el-form-item label="状态" prop="status">
-        <el-select
-          v-model="queryParams.status"
-          class="!w-240px"
-          clearable
-          placeholder="请选择状态"
-        >
+        <el-select v-model="queryParams.status" class="!w-240px" clearable placeholder="请选择状态">
           <el-option
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
             :key="dict.value"
@@ -41,11 +36,7 @@
           <Icon class="mr-5px" icon="ep:refresh" />
           重置
         </el-button>
-        <el-button
-          plain
-          type="primary"
-          @click="openForm('create')"
-        >
+        <el-button plain type="primary" @click="openForm('create')">
           <Icon class="mr-5px" icon="ep:plus" />
           新增
         </el-button>
@@ -58,7 +49,7 @@
     <el-table v-loading="loading" :data="list">
       <el-table-column align="center" label="分类编号" prop="id" />
       <el-table-column align="center" label="分类名称" prop="name" show-overflow-tooltip />
-      <el-table-column align="center" label="排序" prop="sort" />
+      <el-table-column align="center" label="排序" prop="sequence" />
       <el-table-column align="center" label="状态" prop="status">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
@@ -73,20 +64,10 @@
       />
       <el-table-column align="center" label="操作">
         <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            @click="openForm('update', scope.row.id)"
-          >
+          <el-button link type="primary" @click="openForm('update', scope.row.id)">
             修改
           </el-button>
-          <el-button
-            link
-            type="danger"
-            @click="handleDelete(scope.row.id)"
-          >
-            删除
-          </el-button>
+          <el-button link type="danger" @click="handleDelete(scope.row)"> 删除 </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -107,6 +88,8 @@
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import CategoryForm from './CategoryForm.vue'
+import * as ToolCategoryApi from '@/api/AIGC/aiTools'
+import type { ToolCategoryVO } from '@/api/AIGC/aiTools'
 
 defineOptions({ name: 'ToolSetCategory' })
 
@@ -115,7 +98,7 @@ const { t } = useI18n() // 国际化
 
 const loading = ref(false) // 列表的加载中
 const total = ref(0) // 列表的总页数
-const list = ref([]) // 分类表格数据
+const list = ref<ToolCategoryVO[]>([]) // 分类表格数据
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -124,61 +107,14 @@ const queryParams = reactive({
 })
 const queryFormRef = ref() // 搜索的表单
 
-// 模拟数据
-const mockData = [
-  {
-    id: 1,
-    name: '开发工具',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-01 12:00:00'
-  },
-  {
-    id: 2,
-    name: '设计工具',
-    sort: 2,
-    status: 0,
-    createTime: '2023-01-02 12:00:00'
-  },
-  {
-    id: 3,
-    name: '办公工具',
-    sort: 3,
-    status: 0,
-    createTime: '2023-01-03 12:00:00'
-  },
-  {
-    id: 4,
-    name: '学习资源',
-    sort: 4,
-    status: 0,
-    createTime: '2023-01-04 12:00:00'
-  },
-  {
-    id: 5,
-    name: '娱乐资源',
-    sort: 5,
-    status: 1,
-    createTime: '2023-01-05 12:00:00'
-  }
-]
-
 /** 查询分类列表 */
 const getList = async () => {
   loading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 过滤数据
-    const filteredData = mockData.filter(item => {
-      const matchName = !queryParams.name || item.name.includes(queryParams.name)
-      const matchStatus = queryParams.status === undefined || item.status === queryParams.status
-      return matchName && matchStatus
-    })
-    
-    list.value = filteredData
-    total.value = filteredData.length
+    const { list: resultList, total: resultTotal } =
+      await ToolCategoryApi.getToolCategoryPageApi(queryParams)
+    list.value = resultList
+    total.value = resultTotal
   } finally {
     loading.value = false
   }
@@ -203,23 +139,22 @@ const openForm = (type: string, id?: number) => {
 }
 
 /** 删除按钮操作 */
-const handleDelete = async (id: number) => {
+const handleDelete = async (row: object) => {
   try {
     // 删除的二次确认
-    await message.delConfirm()
-    // 模拟删除操作
-    const index = mockData.findIndex(item => item.id === id)
-    if (index !== -1) {
-      mockData.splice(index, 1)
-    }
-    message.success(t('common.delSuccess'))
+    await message.delConfirm('确定要删除分类【' + row.name + '】吗？')
+    // 调用删除接口
+    await ToolCategoryApi.deleteToolCategoryApi(row.id)
+    message.success('删除'+ row.name + '成功')
     // 刷新列表
     await getList()
-  } catch {}
+  } catch {
+    message.error('删除'+ row.name + '失败或取消')
+  }
 }
 
 // 初始化
 onMounted(() => {
   getList()
 })
-</script> 
+</script>

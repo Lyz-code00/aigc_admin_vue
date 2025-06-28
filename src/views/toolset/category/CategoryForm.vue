@@ -34,6 +34,7 @@
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
+import { createToolCategoryApi } from '@/api/AIGC/aiTools'
 
 defineOptions({ name: 'CategoryForm' })
 
@@ -47,7 +48,7 @@ const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
   id: undefined,
   name: '',
-  sort: 0,
+  sort: 0,  // 0 开启 1 关闭
   status: CommonStatusEnum.ENABLE
 })
 const formRules = reactive({
@@ -57,65 +58,12 @@ const formRules = reactive({
 })
 const formRef = ref() // 表单 Ref
 
-// 模拟数据
-const mockData = [
-  {
-    id: 1,
-    name: '开发工具',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-01 12:00:00'
-  },
-  {
-    id: 2,
-    name: '设计工具',
-    sort: 2,
-    status: 0,
-    createTime: '2023-01-02 12:00:00'
-  },
-  {
-    id: 3,
-    name: '办公工具',
-    sort: 3,
-    status: 0,
-    createTime: '2023-01-03 12:00:00'
-  },
-  {
-    id: 4,
-    name: '学习资源',
-    sort: 4,
-    status: 0,
-    createTime: '2023-01-04 12:00:00'
-  },
-  {
-    id: 5,
-    name: '娱乐资源',
-    sort: 5,
-    status: 1,
-    createTime: '2023-01-05 12:00:00'
-  }
-]
-
 /** 打开弹窗 */
-const open = async (type: string, id?: number) => {
+const open = async (type: string) => {
   dialogVisible.value = true
   dialogTitle.value = t('action.' + type)
   formType.value = type
   resetForm()
-  // 修改时，设置数据
-  if (id) {
-    formLoading.value = true
-    try {
-      // 模拟API请求
-      await new Promise(resolve => setTimeout(resolve, 500))
-      const item = mockData.find(item => item.id === id)
-      if (item) {
-        formData.value = { ...item }
-      }
-    } finally {
-      formLoading.value = false
-    }
-  }
 }
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 
@@ -129,28 +77,20 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    const data = { ...formData.value }
-    if (formType.value === 'create') {
-      // 模拟创建操作
-      const maxId = Math.max(...mockData.map(item => item.id), 0)
-      data.id = maxId + 1
-      data.createTime = new Date().toISOString().replace('T', ' ').substring(0, 19)
-      mockData.push(data)
-      message.success(t('common.createSuccess'))
-    } else {
-      // 模拟更新操作
-      const index = mockData.findIndex(item => item.id === data.id)
-      if (index !== -1) {
-        mockData[index] = { ...mockData[index], ...data }
-      }
-      message.success(t('common.updateSuccess'))
+    const data = {
+      name: formData.value.name,
+      status: formData.value.status,
+      sequence: formData.value.sort
     }
-    dialogVisible.value = false
-    // 发送操作成功的事件
-    emit('success')
+    const res = await createToolCategoryApi(data)
+    if (res) {
+      message.success(t('新增成功'))
+      dialogVisible.value = false
+      // 发送操作成功的事件
+      emit('success')
+    } else {
+      message.error(res.msg || t('新增分类失败，请重新尝试'))
+    }
   } finally {
     formLoading.value = false
   }
@@ -159,11 +99,10 @@ const submitForm = async () => {
 /** 重置表单 */
 const resetForm = () => {
   formData.value = {
-    id: undefined,
     name: '',
     sort: 0,
     status: CommonStatusEnum.ENABLE
   }
   formRef.value?.resetFields()
 }
-</script> 
+</script>
