@@ -34,7 +34,7 @@
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
-import { createToolCategoryApi } from '@/api/AIGC/aiTools'
+import { createToolCategoryApi } from '@/api/AIGC/toolset/category'
 
 defineOptions({ name: 'CategoryForm' })
 

@@ -88,8 +88,8 @@
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import CategoryForm from './CategoryForm.vue'
-import * as ToolCategoryApi from '@/api/AIGC/aiTools'
-import type { ToolCategoryVO } from '@/api/AIGC/aiTools'
+import * as ToolCategoryApi from '@/api/AIGC/toolset/category'
+import type { ToolCategoryVO } from '@/api/AIGC/toolset/category'
 
 defineOptions({ name: 'ToolSetCategory' })
 
