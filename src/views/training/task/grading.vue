@@ -155,6 +155,19 @@
               v-model="comment"
             />
             
+            <div class="quick-comments">
+              <div class="quick-comments-label">推荐评语：</div>
+              <el-tag 
+                v-for="(quickComment, index) in quickComments" 
+                :key="index"
+                class="quick-comment-tag"
+                @click="addQuickComment(quickComment)"
+                type="info"
+                effect="plain"
+              >
+                {{ quickComment }}
+              </el-tag>
+            </div>
 
           </div>
         </el-card>
@@ -215,7 +228,7 @@ const resource = ref({
   name: "古风摄影艺术创作",
   category: "image",
   difficulty: "medium",
-  stem: "现在，让我们通过一个实际的例子来演示如何使用AIGC实训平台创建企业标志。项目背景：你是一家新兴的科技初创公司的品牌经理，公司专注于开发智能家居设备。随着公司业务的发展和市场扩展的需求，现有标志已经不能完全反映公司的品牌形象和技术领先地位。为了更新品牌形象，并更好地传达公司的核心价值——创新、智能和可靠性，你决定采用AIGC（人工智能生成内容）技术来辅助设计一个新的公司标志。设计目标：新标志应展示公司在智能家居领域的技术优势，提高品牌辨识度，确保独特且易识别。设计需遵循公司品牌指南，保持一致性，并适应不同媒介，如网站、社交媒体和印刷品，保证良好的可读性和适应性。",
+  stem: "现在，让我们通过一个实际的例子来演示如何使用AIGC实践平台创建企业标志。项目背景：你是一家新兴的科技初创公司的品牌经理，公司专注于开发智能家居设备。随着公司业务的发展和市场扩展的需求，现有标志已经不能完全反映公司的品牌形象和技术领先地位。为了更新品牌形象，并更好地传达公司的核心价值——创新、智能和可靠性，你决定采用AIGC（人工智能生成内容）技术来辅助设计一个新的公司标志。设计目标：新标志应展示公司在智能家居领域的技术优势，提高品牌辨识度，确保独特且易识别。设计需遵循公司品牌指南，保持一致性，并适应不同媒介，如网站、社交媒体和印刷品，保证良好的可读性和适应性。",
   analysis: "<div class='key-points'><h3>艺术创作转换的关键要素：</h3><ol><li>文化元素的精准平衡（避免风格冲突</li><li>人物特征的适度艺术化处理（防止失真）</li><li>社会议题的隐喻表达技巧</li><li>中西风格组的对比设计逻辑</li></ol><p class='tip'>提示词应包含：<mark>传统元素描述</mark>+<mark>科技特征</mark>+<mark>社会隐喻</mark>+<mark>风格指示词</mark></p></div>",
   aiTag: "图像生成",
   createTime: "2024-05-01 10:30:00",
@@ -284,6 +297,20 @@ const saving = ref(false)
 const canPreview = ref(false)
 const hasNext = ref(true)
 
+// 推荐评语
+const quickComments = ref([
+  '作业完成质量较高，思路清晰',
+  '创意表达独特，有个人见解',
+  '操作步骤规范，符合要求',
+  '内容完整，表达清晰',
+  '有一定创新性，值得肯定',
+  '实验态度认真，过程详细',
+  '图文结合恰当，效果良好',
+  '理论结合实践，应用得当',
+  '需要进一步完善细节',
+  '建议加强创新思维训练'
+])
+
 onMounted(() => {
   // 模拟加载学生信息
   loading.value = true
@@ -339,6 +366,14 @@ function handleCommand(command: string) {
     ElMessage.success('开始下载文件: ' + documentName.value)
   } else if (command === 'openNew') {
     ElMessage.info('在新窗口打开文件')
+  }
+}
+
+function addQuickComment(quickCommentText: string) {
+  if (comment.value) {
+    comment.value += '\n' + quickCommentText
+  } else {
+    comment.value = quickCommentText
   }
 }
 </script>
@@ -586,10 +621,23 @@ function handleCommand(command: string) {
     .quick-comments {
       margin-top: 10px;
       
+      .quick-comments-label {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 8px;
+      }
+      
       .quick-comment-tag {
-        margin-right: 5px;
-        margin-bottom: 5px;
+        margin-right: 8px;
+        margin-bottom: 8px;
         cursor: pointer;
+        transition: all 0.2s ease;
+        
+        &:hover {
+          background-color: #409EFF;
+          color: white;
+          border-color: #409EFF;
+        }
       }
     }
   }

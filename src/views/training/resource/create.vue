@@ -1,7 +1,7 @@
 <template>
     <div class="app-container">
       <div class="page-header">
-        <el-page-header @back="goBack" content="创建实训资源" />
+        <el-page-header @back="goBack" :content="pageTitle" />
       </div>
       
       <el-form ref="resourceFormRef" :model="resourceForm" :rules="rules" label-width="100px" class="resource-form">
@@ -102,14 +102,16 @@
         
         <div class="form-actions">
           <el-button @click="goBack">取消</el-button>
-          <el-button type="primary" @click="submitForm" :loading="submitting">提交</el-button>
+          <el-button type="primary" @click="submitForm" :loading="submitting">
+            {{ isEditMode ? '更新' : '提交' }}
+          </el-button>
         </div>
       </el-form>
     </div>
   </template>
   
   <script lang="ts" setup>
-  import { useRouter } from 'vue-router'
+  import { useRouter, useRoute } from 'vue-router'
   import formCreate from '@form-create/element-ui'
   import type { FormRule, Api } from '@form-create/element-ui'
   import { Delete, Plus } from '@element-plus/icons-vue'
@@ -117,7 +119,13 @@
   defineOptions({ name: 'TrainingResourceCreate' })
 
   const router = useRouter()
+  const route = useRoute()
   const message = useMessage() // 消息弹窗
+  
+  // 判断是否为编辑模式
+  const isEditMode = computed(() => !!route.query.id)
+  const editId = computed(() => route.query.id as string)
+  const pageTitle = computed(() => isEditMode.value ? '编辑实训资源' : '创建实训资源')
 
   // 资源表单数据
   const resourceForm = reactive({
@@ -138,6 +146,79 @@
     difficultyLevel: 'medium',
     enableAI: true
   })
+
+  // 模拟数据源（与index.vue中的数据保持一致）
+  const mockData = [
+    {
+      id: 1,
+      name: 'Vue组件开发实训',
+      category: 'text',
+      difficulty: 'medium',
+      stepCount: 5,
+      createTime: '2024-05-15 10:30:00',
+      stem: 'Vue组件开发基础教程',
+      analysis: 'Vue组件开发详细解析',
+      scoringStandard: 'Vue组件开发评分标准',
+      steps: [
+        {
+          desc: '创建组件',
+          options: [{ content: '使用Vue CLI创建组件' }]
+        },
+        {
+          desc: '定义props',
+          options: [{ content: '设置组件的props属性' }]
+        }
+      ],
+      difficultyLevel: 'medium',
+      enableAI: true
+    },
+    {
+      id: 2,
+      name: 'React状态管理',
+      category: 'video',
+      difficulty: 'hard',
+      stepCount: 4,
+      createTime: '2024-05-16 14:20:00',
+      stem: 'React状态管理教程',
+      analysis: 'React状态管理详细解析',
+      scoringStandard: 'React状态管理评分标准',
+      steps: [
+        {
+          desc: '使用useState',
+          options: [{ content: '学习React useState钩子' }]
+        },
+        {
+          desc: '使用useReducer',
+          options: [{ content: '学习React useReducer钩子' }]
+        }
+      ],
+      difficultyLevel: 'hard',
+      enableAI: false
+    },
+    {
+      id: 3,
+      name: 'UI设计基础',
+      category: 'image',
+      difficulty: 'easy',
+      stepCount: 3,
+      createTime: '2024-05-17 09:45:00',
+      stem: 'UI设计基础教程',
+      analysis: 'UI设计基础详细解析',
+      scoringStandard: 'UI设计基础评分标准',
+      steps: [
+        {
+          desc: '色彩理论',
+          options: [{ content: '学习色彩搭配基础' }]
+        },
+        {
+          desc: '排版原则',
+          options: [{ content: '学习文字排版原则' }]
+        }
+      ],
+      difficultyLevel: 'easy',
+      enableAI: true
+    }
+  ]
 
   // 表单验证规则
   const rules = {
@@ -193,6 +274,64 @@
       show: false
     }
   })
+
+  // 加载编辑数据
+  const loadEditData = async () => {
+    if (!isEditMode.value) return
+    
+    try {
+      // 模拟API请求
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      const editData = mockData.find(item => item.id === parseInt(editId.value))
+      if (editData) {
+        Object.assign(resourceForm, {
+          name: editData.name,
+          category: editData.category,
+          difficulty: editData.difficulty,
+          stem: editData.stem,
+          analysis: editData.analysis,
+          scoringStandard: editData.scoringStandard,
+          steps: JSON.parse(JSON.stringify(editData.steps)), // 深拷贝
+          difficultyLevel: editData.difficultyLevel,
+          enableAI: editData.enableAI
+        })
+        
+        // 重新初始化步骤编辑器
+        nextTick(() => {
+          initStepEditors()
+          // 设置富文本编辑器的值
+          setTimeout(() => {
+            if (stemFApi.value) {
+              stemFApi.value.setValue('stem', editData.stem)
+            }
+            if (analysisFApi.value) {
+              analysisFApi.value.setValue('analysis', editData.analysis)
+            }
+            if (scoringFApi.value) {
+              scoringFApi.value.setValue('scoringStandard', editData.scoringStandard)
+            }
+            
+            // 设置步骤富文本编辑器的值
+            editData.steps.forEach((step, stepIndex) => {
+              step.options.forEach((option, optionIndex) => {
+                if (stepApis.value[stepIndex] && stepApis.value[stepIndex][optionIndex]) {
+                  const fieldName = `steps.${stepIndex}.options.${optionIndex}.content`
+                  const api = stepApis.value[stepIndex][optionIndex]
+                  if (api) {
+                    api.setValue(fieldName, option.content)
+                  }
+                }
+              })
+            })
+          }, 500)
+        })
+      }
+    } catch (error) {
+      console.error('加载编辑数据失败:', error)
+      message.error('加载数据失败')
+    }
+  }
 
   // 初始化富文本编辑器
   const initFormCreate = () => {
@@ -290,7 +429,8 @@
       // 模拟API请求
       await new Promise(resolve => setTimeout(resolve, 1000))
       
-      message.success('创建成功')
+      const successMessage = isEditMode.value ? '更新成功' : '创建成功'
+      message.success(successMessage)
       router.push('/training/resource')
     } catch (error) {
       console.error('提交失败:', error)
@@ -301,8 +441,13 @@
   }
 
   // 初始化
-  onMounted(() => {
+  onMounted(async () => {
     initFormCreate()
+    
+    // 如果是编辑模式，加载编辑数据
+    if (isEditMode.value) {
+      await loadEditData()
+    }
   })
   </script>
   

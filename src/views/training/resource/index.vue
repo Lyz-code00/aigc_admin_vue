@@ -76,7 +76,7 @@
       <el-table-column align="center" label="资源类别" prop="category" width="100">
         <template #default="scope">
           <el-tag 
-            :type="scope.row.category === 'text' ? '' : 
+            :type="scope.row.category === 'text' ? 'info' : 
                   scope.row.category === 'video' ? 'success' : 'warning'"
           >
             {{ 
@@ -107,7 +107,7 @@
         prop="createTime"
         width="260"
       />
-      <el-table-column align="center" label="操作" width="220">
+      <el-table-column align="center" label="操作" width="280">
         <template #default="scope">
           <el-button
             link
@@ -115,6 +115,13 @@
             @click="handleView(scope.row.id)"
           >
             查看
+          </el-button>
+          <el-button
+            link
+            type="warning"
+            @click="handleEdit(scope.row.id)"
+          >
+            编辑
           </el-button>
           <el-button
             link
@@ -198,7 +205,7 @@ const { t } = useI18n() // 国际化
 
 const loading = ref(false) // 列表的加载中
 const total = ref(0) // 列表的总页数
-const list = ref([]) // 实训资源表格数据
+const list = ref<any[]>([]) // 实训资源表格数据
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -235,10 +242,10 @@ const classOptions = [
 const publishVisible = ref(false)
 const publishLoading = ref(false)
 const publishForm = reactive({
-  resourceId: undefined,
+  resourceId: undefined as number | undefined,
   taskName: '',
-  classes: [],
-  trainingTime: []
+  classes: [] as string[],
+  trainingTime: [] as any[]
 })
 const publishRules = reactive({
   taskName: [{ required: true, message: '任务名称不能为空', trigger: 'blur' }],
@@ -356,6 +363,11 @@ const handleCreate = () => {
 /** 查看按钮操作 */
 const handleView = (id: number) => {
   router.push(`/training/resource/view/${id}`)
+}
+
+/** 编辑按钮操作 */
+const handleEdit = (id: number) => {
+  router.push(`/training/resource/create?id=${id}`)
 }
 
 /** 发布按钮操作 */

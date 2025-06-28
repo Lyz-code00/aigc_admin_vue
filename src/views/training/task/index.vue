@@ -76,12 +76,20 @@
 
 
     <div v-loading="listLoading" class="task-list">
-      <div v-for="(task, index) in pagedList" :key="index" class="task-item">
+      <div v-for="(task, index) in pagedList" :key="index" class="task-item" @mouseenter="hoveredTaskId = task.id" @mouseleave="hoveredTaskId = null">
         <div class="task-main">
           <div class="task-header">
             <h3 class="task-title">{{ task.title }}</h3>
-      
-
+            <!-- 悬停时显示的操作链接 -->
+            <div v-show="hoveredTaskId === task.id" class="task-actions">
+              <span class="action-link edit-link" @click="handleEdit(task)">编辑</span>
+              <span class="divider">|</span>
+              <span 
+                class="action-link delete-link" 
+                :class="{ disabled: task.status !== 'pending' }"
+                @click="handleDelete(task)"
+              >删除</span>
+            </div>
           </div>
           <div class="task-status-tags">
             <div class="status-tag">
@@ -195,12 +203,49 @@
       </template>
     </el-dialog>
 
+    <!-- 编辑实训任务弹窗 -->
+    <el-dialog title="编辑实训任务" v-model:visible="editTaskVisible" width="70%">
+      <el-form ref="editForm" :model="editTaskForm" label-width="100px">
+        <el-form-item label="任务标题" prop="title">
+          <el-input v-model="editTaskForm.title" placeholder="请输入任务标题"/>
+        </el-form-item>
+        <el-form-item label="班级" prop="classes">
+          <el-input v-model="editTaskForm.classes" disabled placeholder="班级信息"/>
+        </el-form-item>
+        <el-form-item label="作答时间" prop="timeRange" required>
+          <el-date-picker
+            v-model="editTaskForm.timeRange"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            format="yyyy-MM-dd HH:mm"
+            value-format="yyyy-MM-dd HH:mm:ss"
+            style="width: 100%;"
+          />
+        </el-form-item>
+        <el-form-item label="任务详情" prop="content">
+          <el-input
+            v-model="editTaskForm.content"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入任务详情"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editTaskVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitEditTask">确定</el-button>
+      </template>
+    </el-dialog>
+
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { DICT_TYPE, getStrDictOptions } from '@/utils/dict'
+import { ElMessageBox, ElMessage } from 'element-plus'
 
 // 从系统字典获取资源类别选项
 const categoryOptions = computed(() => [
@@ -251,7 +296,8 @@ const list = [
     submissions: 10,
     reviewedCount: 5,
     submitted: 15,
-    notSubmitted: 5
+    notSubmitted: 5,
+    content: '这是实训任务一的详细描述内容'
   },
   {
     id: 2,
@@ -267,7 +313,8 @@ const list = [
     submissions: 8,
     reviewedCount: 8,
     submitted: 16,
-    notSubmitted: 2
+    notSubmitted: 2,
+    content: '这是实训任务二的详细描述内容'
   },
   {
     id: 3,
@@ -283,7 +330,8 @@ const list = [
     submissions: 0,
     reviewedCount: 20,
     submitted: 20,
-    notSubmitted: 0
+    notSubmitted: 0,
+    content: '这是实训任务三的详细描述内容'
   }
 ]
 
@@ -376,6 +424,72 @@ function difficultyLabel(val: string) {
 }
 
 const router = useRouter()
+
+const hoveredTaskId = ref<number | null>(null)
+const editTaskVisible = ref(false)
+const editTaskForm = ref({
+  id: 0,
+  title: '',
+  classes: '',
+  timeRange: [] as string[],
+  content: '',
+})
+
+function handleEdit(task: any) {
+  editTaskForm.value = {
+    id: task.id,
+    title: task.title,
+    classes: task.classes,
+    timeRange: [task.startTime, task.endTime],
+    content: task.content || '',
+  }
+  editTaskVisible.value = true
+}
+
+function handleDelete(task: any) {
+  if (task.status !== 'pending') {
+    ElMessage.warning('只能删除未开始的实训任务')
+    return
+  }
+  
+  ElMessageBox.confirm(
+    `确定要删除实训任务"${task.title}"吗？`,
+    '删除确认',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }
+  ).then(() => {
+    // 这里应该调用删除API
+    const index = list.findIndex(item => item.id === task.id)
+    if (index > -1) {
+      list.splice(index, 1)
+    }
+    ElMessage.success('删除成功')
+  }).catch(() => {
+    // 用户取消删除
+  })
+}
+
+function submitEditTask() {
+  if (!editTaskForm.value.timeRange || editTaskForm.value.timeRange.length !== 2) {
+    ElMessage.warning('请选择作答时间')
+    return
+  }
+  
+  // 这里应该调用编辑API
+  const taskIndex = list.findIndex(item => item.id === editTaskForm.value.id)
+  if (taskIndex > -1) {
+    list[taskIndex].title = editTaskForm.value.title
+    list[taskIndex].startTime = editTaskForm.value.timeRange[0]
+    list[taskIndex].endTime = editTaskForm.value.timeRange[1]
+    list[taskIndex].content = editTaskForm.value.content
+  }
+  
+  ElMessage.success('编辑成功')
+  editTaskVisible.value = false
+}
 </script>
 
 <style lang="scss" scoped>
@@ -395,6 +509,13 @@ const router = useRouter()
     padding: 20px;
     margin-bottom: 16px;
     box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    
+    &:hover {
+      box-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
+    }
     
     .task-main {
       flex: 1;
@@ -428,6 +549,51 @@ const router = useRouter()
         font-size: 18px;
         color: #303133;
         flex: 1;
+      }
+      
+      .task-actions {
+        display: flex;
+        gap: 8px;
+        transition: opacity 0.3s ease;
+        align-items: center;
+        
+        .action-link {
+          cursor: pointer;
+          font-size: 14px;
+          transition: color 0.3s ease;
+          user-select: none;
+          
+          &.edit-link {
+            color: #409eff;
+            
+            &:hover {
+              color: #337ecc;
+            }
+          }
+          
+          &.delete-link {
+            color: #f56c6c;
+            
+            &:hover {
+              color: #dd6161;
+            }
+            
+            &.disabled {
+              color: #c0c4cc;
+              cursor: not-allowed;
+              
+              &:hover {
+                color: #c0c4cc;
+              }
+            }
+          }
+        }
+        
+        .divider {
+          color: #dcdfe6;
+          font-size: 12px;
+          margin: 0 4px;
+        }
       }
     }
     
