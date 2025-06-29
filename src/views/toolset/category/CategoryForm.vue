@@ -10,8 +10,8 @@
       <el-form-item label="分类名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入分类名称" />
       </el-form-item>
-      <el-form-item label="排序" prop="sort">
-        <el-input-number v-model="formData.sort" :min="0" :max="9999" />
+      <el-form-item label="排序" prop="sequence">
+        <el-input-number v-model="formData.sequence" :min="0" :max="9999" />
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
@@ -34,7 +34,7 @@
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
-import { createToolCategoryApi } from '@/api/AIGC/toolset/category'
+import {createToolCategoryApi, getToolCategoryApi, updateToolCategoryApi} from '@/api/AIGC/toolset/category'
 
 defineOptions({ name: 'CategoryForm' })
 
@@ -48,22 +48,34 @@ const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
   id: undefined,
   name: '',
-  sort: 0,  // 0 开启 1 关闭
+  sequence: 0,  // 0 开启 1 关闭
   status: CommonStatusEnum.ENABLE
 })
 const formRules = reactive({
   name: [{ required: true, message: '分类名称不能为空', trigger: 'blur' }],
-  sort: [{ required: true, message: '排序不能为空', trigger: 'blur' }],
+  sequence: [{ required: true, message: '排序不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
 })
 const formRef = ref() // 表单 Ref
 
 /** 打开弹窗 */
-const open = async (type: string) => {
+const open = async (type: string, id?: number) => {
   dialogVisible.value = true
   dialogTitle.value = t('action.' + type)
   formType.value = type
   resetForm()
+  // 修改时，设置数据
+  if( id) {
+    formLoading.value = true
+    try {
+      const data = await getToolCategoryApi(id)
+      formData.value = data
+    } catch ( error) {
+      message.error('获取详细信息失败')
+    } finally {
+      formLoading.value = false
+    }
+  }
 }
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 
@@ -78,19 +90,23 @@ const submitForm = async () => {
   formLoading.value = true
   try {
     const data = {
+      id: formData.value.id,
       name: formData.value.name,
       status: formData.value.status,
-      sequence: formData.value.sort
+      sequence: formData.value.sequence
     }
-    const res = await createToolCategoryApi(data)
-    if (res) {
-      message.success(t('新增成功'))
-      dialogVisible.value = false
-      // 发送操作成功的事件
-      emit('success')
-    } else {
-      message.error(res.msg || t('新增分类失败，请重新尝试'))
+    if (formType.value === 'create') {
+      await createToolCategoryApi(data)
+      message.success('common.createSuccess')
+    }else {
+      await updateToolCategoryApi(data)
+      message.success(t('common.updateSuccess'))
     }
+    dialogVisible.value = false
+    // 发送操作成功的事件
+    emit('success')
+  } catch ( error) {
+    message.error(formType.value === 'create' ? '创建失败' : '修改失败')
   } finally {
     formLoading.value = false
   }
@@ -99,8 +115,9 @@ const submitForm = async () => {
 /** 重置表单 */
 const resetForm = () => {
   formData.value = {
+    id: undefined,
     name: '',
-    sort: 0,
+    sequence: 0,
     status: CommonStatusEnum.ENABLE
   }
   formRef.value?.resetFields()

@@ -8,6 +8,8 @@ export interface ToolWebVO {
   sequence?: number
   status?: number
   createTime?: Date
+  categoryCode?: string
+  categoryName?: string
 }
 
 // 更新工具-网站 /ai/tool/update put请求
