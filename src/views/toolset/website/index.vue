@@ -17,9 +17,9 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="所属分类" prop="categoryId">
+      <el-form-item label="所属分类" prop="categoryCode">
         <el-select
-          v-model="queryParams.categoryId"
+          v-model="queryParams.categoryCode"
           class="!w-240px"
           clearable
           placeholder="请选择所属分类"
@@ -33,12 +33,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status">
-        <el-select
-          v-model="queryParams.status"
-          class="!w-240px"
-          clearable
-          placeholder="请选择状态"
-        >
+        <el-select v-model="queryParams.status" class="!w-240px" clearable placeholder="请选择状态">
           <el-option
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
             :key="dict.value"
@@ -56,11 +51,7 @@
           <Icon class="mr-5px" icon="ep:refresh" />
           重置
         </el-button>
-        <el-button
-          plain
-          type="primary"
-          @click="openForm('create')"
-        >
+        <el-button plain type="primary" @click="openForm('create')">
           <Icon class="mr-5px" icon="ep:plus" />
           新增
         </el-button>
@@ -74,12 +65,12 @@
       <el-table-column align="center" label="编号" prop="id" />
       <el-table-column align="center" label="网站名称" prop="name" show-overflow-tooltip />
       <el-table-column align="center" label="所属分类" prop="categoryName" show-overflow-tooltip />
-      <el-table-column align="center" label="网站图片" prop="imageUrl" width="120">
+      <el-table-column align="center" label="网站图片" prop="icon" width="120">
         <template #default="scope">
           <el-image
-            v-if="scope.row.imageUrl"
-            :src="scope.row.imageUrl"
-            :preview-src-list="[scope.row.imageUrl]"
+            v-if="scope.row.icon"
+            :src="scope.row.icon"
+            :preview-src-list="[scope.row.icon]"
             style="width: 60px; height: 60px"
             fit="cover"
             :preview-teleported="true"
@@ -103,20 +94,10 @@
       />
       <el-table-column align="center" label="操作" width="150">
         <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            @click="openForm('update', scope.row.id)"
-          >
+          <el-button link type="primary" @click="openForm('update', scope.row.id)">
             修改
           </el-button>
-          <el-button
-            link
-            type="danger"
-            @click="handleDelete(scope.row.id)"
-          >
-            删除
-          </el-button>
+          <el-button link type="danger" @click="handleDelete(scope.row.id)"> 删除 </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -130,10 +111,12 @@
   </ContentWrap>
 
   <!-- 表单弹窗：添加/修改 -->
-  <WebsiteForm ref="formRef" @success="getList" />
+  <WebsiteForm ref="formRef" :category-options="categoryOptions" @success="getList" />
 </template>
 
 <script lang="ts" setup>
+import { getSimpleToolCategoryListApi, type ToolCategoryVO } from '@/api/AIGC/toolset/category'
+import { getToolWebPageApi, deleteToolWebApi } from '@/api/AIGC/toolset/webSite'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import WebsiteForm from './WebsiteForm.vue'
@@ -145,106 +128,38 @@ const { t } = useI18n() // 国际化
 
 const loading = ref(false) // 列表的加载中
 const total = ref(0) // 列表的总页数
-const list = ref([]) // 网站表格数据
+const list = ref<any[]>([]) // 网站表格数据
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
   name: '',
-  categoryId: undefined,
+  categoryCode: undefined,
   status: undefined
 })
 const queryFormRef = ref() // 搜索的表单
 
 // 分类选项
-const categoryOptions = ref([
-  { id: 1, name: '开发工具' },
-  { id: 2, name: '设计工具' },
-  { id: 3, name: '办公工具' },
-  { id: 4, name: '学习资源' },
-  { id: 5, name: '娱乐资源' }
-])
+const categoryOptions = ref<ToolCategoryVO[]>([])
 
-// 模拟数据
-const mockData = [
-  {
-    id: 1,
-    name: 'GitHub',
-    categoryId: 1,
-    categoryName: '开发工具',
-    url: 'https://github.com',
-    imageUrl: 'https://github.githubassets.com/assets/github-logo-55c5b9a1fe52.png',
-    description: 'GitHub是世界上最大的代码托管平台',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-01 12:00:00'
-  },
-  {
-    id: 2,
-    name: 'Figma',
-    categoryId: 2,
-    categoryName: '设计工具',
-    url: 'https://figma.com',
-    imageUrl: 'https://static.figma.com/app/icon/1/favicon.svg',
-    description: 'Figma是一款专业的在线UI设计工具',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-02 12:00:00'
-  },
-  {
-    id: 3,
-    name: 'Microsoft Office',
-    categoryId: 3,
-    categoryName: '办公工具',
-    url: 'https://www.office.com',
-    imageUrl: 'https://c.s-microsoft.com/favicon.ico?v2',
-    description: 'Microsoft Office是最常用的办公软件套件',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-03 12:00:00'
-  },
-  {
-    id: 4,
-    name: '慕课网',
-    categoryId: 4,
-    categoryName: '学习资源',
-    url: 'https://www.imooc.com',
-    imageUrl: 'https://www.imooc.com/static/img/index/logo.png',
-    description: '慕课网是IT技能学习平台',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-04 12:00:00'
-  },
-  {
-    id: 5,
-    name: 'Bilibili',
-    categoryId: 5,
-    categoryName: '娱乐资源',
-    url: 'https://www.bilibili.com',
-    imageUrl: 'https://www.bilibili.com/favicon.ico',
-    description: 'Bilibili是国内知名的视频弹幕网站',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-05 12:00:00'
+/** 获取分类列表 */
+const getCategoryList = async () => {
+  try {
+    const response = await getSimpleToolCategoryListApi()
+    categoryOptions.value = response
+  } catch (error) {
+    message.error('获取分类列表失败')
   }
-]
+}
 
 /** 查询网站列表 */
 const getList = async () => {
   loading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 过滤数据
-    const filteredData = mockData.filter(item => {
-      const matchName = !queryParams.name || item.name.includes(queryParams.name)
-      const matchCategory = !queryParams.categoryId || item.categoryId === queryParams.categoryId
-      const matchStatus = queryParams.status === undefined || item.status === queryParams.status
-      return matchName && matchCategory && matchStatus
-    })
-    
-    list.value = filteredData
-    total.value = filteredData.length
+    const response = await getToolWebPageApi(queryParams)
+    list.value = response.list
+    total.value = response.total
+  } catch (error) {
+    message.error('获取网站列表失败')
   } finally {
     loading.value = false
   }
@@ -273,11 +188,8 @@ const handleDelete = async (id: number) => {
   try {
     // 删除的二次确认
     await message.delConfirm()
-    // 模拟删除操作
-    const index = mockData.findIndex(item => item.id === id)
-    if (index !== -1) {
-      mockData.splice(index, 1)
-    }
+    // 发起删除
+    await deleteToolWebApi(id)
     message.success(t('common.delSuccess'))
     // 刷新列表
     await getList()
@@ -286,6 +198,7 @@ const handleDelete = async (id: number) => {
 
 // 初始化
 onMounted(() => {
+  getCategoryList() // 获取分类列表
   getList()
 })
-</script> 
+</script>

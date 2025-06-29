@@ -10,22 +10,22 @@
       <el-form-item label="网站名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入网站名称" />
       </el-form-item>
-      <el-form-item label="所属分类" prop="categoryId">
-        <el-select v-model="formData.categoryId" placeholder="请选择所属分类" class="!w-full">
+      <el-form-item label="所属分类" prop="categoryName">
+        <el-select v-model="formData.categoryName" placeholder="请选择所属分类" class="!w-full">
           <el-option
             v-for="category in categoryOptions"
             :key="category.id"
             :label="category.name"
-            :value="category.id"
+            :value="category.name"
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="网站链接" prop="url">
-        <el-input v-model="formData.url" placeholder="请输入网站链接" />
+      <el-form-item label="网站链接" prop="linkUrl">
+        <el-input v-model="formData.linkUrl" placeholder="请输入网站链接" />
       </el-form-item>
-      <el-form-item label="网站图片" prop="imageUrl">
+      <el-form-item label="网站图片" prop="icon">
         <UploadImg
-          v-model="formData.imageUrl"
+          v-model="formData.icon"
           :width="'120px'"
           :height="'120px'"
           :file-size="2"
@@ -42,8 +42,8 @@
           placeholder="请输入网站简介"
         />
       </el-form-item>
-      <el-form-item label="排序" prop="sort">
-        <el-input-number v-model="formData.sort" :min="0" :max="9999" />
+      <el-form-item label="排序" prop="sequence">
+        <el-input-number v-model="formData.sequence" :min="0" :max="9999" />
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
@@ -67,11 +67,18 @@
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
 import { UploadImg } from '@/components/UploadFile'
+import type { ToolCategoryVO } from '@/api/AIGC/toolset/category'
+import { getToolWebApi, createToolWebApi, updateToolWebApi } from '@/api/AIGC/toolset/webSite'
 
 defineOptions({ name: 'WebsiteForm' })
 
 const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
+
+// 定义 props
+const props = defineProps<{
+  categoryOptions: ToolCategoryVO[] // 分类选项
+}>()
 
 const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
@@ -80,96 +87,23 @@ const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
   id: undefined as number | undefined,
   name: '',
-  categoryId: undefined as number | undefined,
+  categoryCode: undefined as number | undefined,
   categoryName: '',
-  url: '',
-  imageUrl: '',
+  linkUrl: '',
+  icon: '',
   description: '',
-  sort: 0,
+  sequence: 0,
   status: CommonStatusEnum.ENABLE,
   createTime: ''
 })
 const formRules = reactive({
   name: [{ required: true, message: '网站名称不能为空', trigger: 'blur' }],
-  categoryId: [{ required: true, message: '所属分类不能为空', trigger: 'change' }],
-  url: [{ required: true, message: '网站链接不能为空', trigger: 'blur' }],
-  sort: [{ required: true, message: '排序不能为空', trigger: 'blur' }],
+  categoryCode: [{ required: true, message: '所属分类不能为空', trigger: 'change' }],
+  linkUrl: [{ required: true, message: '网站链接不能为空', trigger: 'blur' }],
+  sequence: [{ required: true, message: '排序不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
 })
 const formRef = ref() // 表单 Ref
-
-// 分类选项
-const categoryOptions = ref([
-  { id: 1, name: '开发工具' },
-  { id: 2, name: '设计工具' },
-  { id: 3, name: '办公工具' },
-  { id: 4, name: '学习资源' },
-  { id: 5, name: '娱乐资源' }
-])
-
-// 模拟数据
-const mockData = [
-  {
-    id: 1,
-    name: 'GitHub',
-    categoryId: 1,
-    categoryName: '开发工具',
-    url: 'https://github.com',
-    imageUrl: 'https://github.githubassets.com/assets/github-logo-55c5b9a1fe52.png',
-    description: 'GitHub是世界上最大的代码托管平台',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-01 12:00:00'
-  },
-  {
-    id: 2,
-    name: 'Figma',
-    categoryId: 2,
-    categoryName: '设计工具',
-    url: 'https://figma.com',
-    imageUrl: 'https://static.figma.com/app/icon/1/favicon.svg',
-    description: 'Figma是一款专业的在线UI设计工具',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-02 12:00:00'
-  },
-  {
-    id: 3,
-    name: 'Microsoft Office',
-    categoryId: 3,
-    categoryName: '办公工具',
-    url: 'https://www.office.com',
-    imageUrl: 'https://c.s-microsoft.com/favicon.ico?v2',
-    description: 'Microsoft Office是最常用的办公软件套件',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-03 12:00:00'
-  },
-  {
-    id: 4,
-    name: '慕课网',
-    categoryId: 4,
-    categoryName: '学习资源',
-    url: 'https://www.imooc.com',
-    imageUrl: 'https://www.imooc.com/static/img/index/logo.png',
-    description: '慕课网是IT技能学习平台',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-04 12:00:00'
-  },
-  {
-    id: 5,
-    name: 'Bilibili',
-    categoryId: 5,
-    categoryName: '娱乐资源',
-    url: 'https://www.bilibili.com',
-    imageUrl: 'https://www.bilibili.com/favicon.ico',
-    description: 'Bilibili是国内知名的视频弹幕网站',
-    sort: 1,
-    status: 0,
-    createTime: '2023-01-05 12:00:00'
-  }
-]
 
 /** 打开弹窗 */
 const open = async (type: string, id?: number) => {
@@ -181,12 +115,10 @@ const open = async (type: string, id?: number) => {
   if (id) {
     formLoading.value = true
     try {
-      // 模拟API请求
-      await new Promise(resolve => setTimeout(resolve, 500))
-      const item = mockData.find(item => item.id === id)
-      if (item) {
-        formData.value = { ...item }
-      }
+      const data = await getToolWebApi(id)
+      formData.value = data
+    } catch (error) {
+      message.error('获取网站信息失败')
     } finally {
       formLoading.value = false
     }
@@ -204,32 +136,23 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    const data: any = { ...formData.value }
-    // 获取分类名称
-    const category = categoryOptions.value.find(item => item.id === data.categoryId)
-    data.categoryName = category ? category.name : ''
-    
+    const data = { ...formData.value }
+    // 获取分类Code
+    const category = props.categoryOptions.find((item) => item.name === data.categoryName)
+    data.categoryCode = category ? category.id : undefined
+
     if (formType.value === 'create') {
-      // 模拟创建操作
-      const maxId = Math.max(...mockData.map(item => item.id), 0)
-      data.id = maxId + 1
-      data.createTime = new Date().toISOString().replace('T', ' ').substring(0, 19)
-      mockData.push(data as any)
+      await createToolWebApi(data)
       message.success(t('common.createSuccess'))
     } else {
-      // 模拟更新操作
-      const index = mockData.findIndex(item => item.id === data.id)
-      if (index !== -1) {
-        Object.assign(mockData[index], data)
-      }
+      await updateToolWebApi(data)
       message.success(t('common.updateSuccess'))
     }
     dialogVisible.value = false
     // 发送操作成功的事件
     emit('success')
+  } catch (error) {
+    message.error(formType.value === 'create' ? '创建失败' : '修改失败')
   } finally {
     formLoading.value = false
   }
@@ -240,15 +163,17 @@ const resetForm = () => {
   formData.value = {
     id: undefined,
     name: '',
-    categoryId: undefined,
+    categoryCode: undefined,
     categoryName: '',
-    url: '',
-    imageUrl: '',
+    linkUrl: '',
+    icon: '',
     description: '',
-    sort: 0,
+    sequence: 0,
     status: CommonStatusEnum.ENABLE,
     createTime: ''
   }
-  formRef.value?.resetFields()
+  if (formRef.value) {
+    formRef.value.resetFields()
+  }
 }
-</script> 
+</script>
