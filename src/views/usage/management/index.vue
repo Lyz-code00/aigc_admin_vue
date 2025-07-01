@@ -17,9 +17,9 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="学号" prop="studentId">
+      <el-form-item label="学号" prop="studentNo">
         <el-input
-          v-model="queryParams.studentId"
+          v-model="queryParams.studentNo"
           class="!w-240px"
           clearable
           placeholder="请输入学号"
@@ -80,37 +80,37 @@
       <el-table-column type="selection" width="50" />
       <el-table-column align="center" label="编号" prop="id" />
       <el-table-column align="center" label="用户名" prop="username" show-overflow-tooltip />
-      <el-table-column align="center" label="学号" prop="studentId" show-overflow-tooltip />
+      <el-table-column align="center" label="学号" prop="studentNo" show-overflow-tooltip />
       <el-table-column align="center" label="班级" prop="className" show-overflow-tooltip />
       <el-table-column align="center" label="文本使用量" min-width="120">
         <template #default="scope">
-          <el-progress 
-            :percentage="(scope.row.textUsage / scope.row.textTotal) * 100" 
-            :format="() => `${scope.row.textUsage}/${scope.row.textTotal}`"
+          <el-progress
+            :percentage="(scope.row.textUsedSize / scope.row.textSize) * 100"
+            :format="() => `${scope.row.textUsedSize}/${scope.row.textSize}`"
           />
         </template>
       </el-table-column>
       <el-table-column align="center" label="图片使用量" min-width="120">
         <template #default="scope">
-          <el-progress 
-            :percentage="(scope.row.imageUsage / scope.row.imageTotal) * 100" 
-            :format="() => `${scope.row.imageUsage}/${scope.row.imageTotal}`"
+          <el-progress
+            :percentage="(scope.row.imageUsedSize / scope.row.imageSize) * 100"
+            :format="() => `${scope.row.imageUsedSize}/${scope.row.imageSize}`"
           />
         </template>
       </el-table-column>
       <el-table-column align="center" label="音频使用量" min-width="120">
         <template #default="scope">
-          <el-progress 
-            :percentage="(scope.row.audioUsage / scope.row.audioTotal) * 100" 
-            :format="() => `${scope.row.audioUsage}/${scope.row.audioTotal}`"
+          <el-progress
+            :percentage="(scope.row.musicUsedSize / scope.row.musicSize) * 100"
+            :format="() => `${scope.row.musicUsedSize}/${scope.row.musicSize}`"
           />
         </template>
       </el-table-column>
       <el-table-column align="center" label="视频使用量" min-width="120">
         <template #default="scope">
-          <el-progress 
-            :percentage="(scope.row.videoUsage / scope.row.videoTotal) * 100" 
-            :format="() => `${scope.row.videoUsage}/${scope.row.videoTotal}`"
+          <el-progress
+            :percentage="(scope.row.videoUsedSize / scope.row.videoSize) * 100"
+            :format="() => `${scope.row.videoUsedSize}/${scope.row.videoSize}`"
           />
         </template>
       </el-table-column>
@@ -165,16 +165,16 @@
   <el-dialog v-model="detailVisible" title="使用详情" width="600px">
     <el-descriptions :column="2" border>
       <el-descriptions-item label="用户名">{{ detailData.username }}</el-descriptions-item>
-      <el-descriptions-item label="学号">{{ detailData.studentId }}</el-descriptions-item>
+      <el-descriptions-item label="学号">{{ detailData.studentNo }}</el-descriptions-item>
       <el-descriptions-item label="班级">{{ detailData.className }}</el-descriptions-item>
       <el-descriptions-item label="状态">
         <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="detailData.status" />
       </el-descriptions-item>
       <el-descriptions-item label="最后使用时间">{{ detailData.lastUsedTime }}</el-descriptions-item>
     </el-descriptions>
-    
+
     <el-divider content-position="center">使用量详情</el-divider>
-    
+
     <el-row :gutter="20">
       <el-col :span="12">
         <el-card class="box-card">
@@ -183,9 +183,9 @@
               <span>文本使用量</span>
             </div>
           </template>
-          <el-progress 
-            :percentage="detailData.textUsage ? (detailData.textUsage / detailData.textTotal) * 100 : 0" 
-            :format="() => detailData.textUsage ? `${detailData.textUsage}/${detailData.textTotal}` : '0/0'"
+          <el-progress
+            :percentage="detailData.textUsedSize ? (detailData.textUsedSize / detailData.textSize) * 100 : 0"
+            :format="() => detailData.textUsedSize ? `${detailData.textUsedSize}/${detailData.textSize}` : '0/0'"
           />
         </el-card>
       </el-col>
@@ -196,14 +196,14 @@
               <span>图片使用量</span>
             </div>
           </template>
-          <el-progress 
-            :percentage="detailData.imageUsage ? (detailData.imageUsage / detailData.imageTotal) * 100 : 0" 
-            :format="() => detailData.imageUsage ? `${detailData.imageUsage}/${detailData.imageTotal}` : '0/0'"
+          <el-progress
+            :percentage="detailData.imageUsedSize ? (detailData.imageUsedSize / detailData.imageSize) * 100 : 0"
+            :format="() => detailData.imageUsedSize ? `${detailData.imageUsedSize}/${detailData.imageSize}` : '0/0'"
           />
         </el-card>
       </el-col>
     </el-row>
-    
+
     <el-row :gutter="20" class="mt-3">
       <el-col :span="12">
         <el-card class="box-card">
@@ -212,9 +212,9 @@
               <span>音频使用量</span>
             </div>
           </template>
-          <el-progress 
-            :percentage="detailData.audioUsage ? (detailData.audioUsage / detailData.audioTotal) * 100 : 0" 
-            :format="() => detailData.audioUsage ? `${detailData.audioUsage}/${detailData.audioTotal}` : '0/0'"
+          <el-progress
+            :percentage="detailData.musicUsedSize ? (detailData.musicUsedSize / detailData.musicSize) * 100 : 0"
+            :format="() => detailData.musicUsedSize ? `${detailData.musicUsedSize}/${detailData.musicSize}` : '0/0'"
           />
         </el-card>
       </el-col>
@@ -225,14 +225,14 @@
               <span>视频使用量</span>
             </div>
           </template>
-          <el-progress 
-            :percentage="detailData.videoUsage ? (detailData.videoUsage / detailData.videoTotal) * 100 : 0" 
-            :format="() => detailData.videoUsage ? `${detailData.videoUsage}/${detailData.videoTotal}` : '0/0'"
+          <el-progress
+            :percentage="detailData.videoUsedSize ? (detailData.videoUsedSize / detailData.videoSize) * 100 : 0"
+            :format="() => detailData.videoUsedSize ? `${detailData.videoUsedSize}/${detailData.videoSize}` : '0/0'"
           />
         </el-card>
       </el-col>
     </el-row>
-    
+
     <template #footer>
       <el-button @click="detailVisible = false">关 闭</el-button>
     </template>
@@ -251,26 +251,26 @@
         <el-input v-model="formData.username" disabled />
       </el-form-item>
       <el-form-item label="学号">
-        <el-input v-model="formData.studentId" disabled />
+        <el-input v-model="formData.studentNo" disabled />
       </el-form-item>
       <el-form-item label="班级">
         <el-input v-model="formData.className" disabled />
       </el-form-item>
-      <el-form-item label="文本使用量" prop="textUsage">
-        <el-input-number v-model="formData.textUsage" :min="0" :max="formData.textTotal" />
-        <span class="ml-2">/ {{ formData.textTotal }}</span>
+      <el-form-item label="文本使用量" prop="textUsedSize">
+        <el-input-number v-model="formData.textUsedSize" :min="0" :max="formData.textSize" />
+        <span class="ml-2">/ {{ formData.textSize }}</span>
       </el-form-item>
-      <el-form-item label="图片使用量" prop="imageUsage">
-        <el-input-number v-model="formData.imageUsage" :min="0" :max="formData.imageTotal" />
-        <span class="ml-2">/ {{ formData.imageTotal }}</span>
+      <el-form-item label="图片使用量" prop="imageUsedSize">
+        <el-input-number v-model="formData.imageUsedSize" :min="0" :max="formData.imageSize" />
+        <span class="ml-2">/ {{ formData.imageSize }}</span>
       </el-form-item>
-      <el-form-item label="音频使用量" prop="audioUsage">
-        <el-input-number v-model="formData.audioUsage" :min="0" :max="formData.audioTotal" />
-        <span class="ml-2">/ {{ formData.audioTotal }}</span>
+      <el-form-item label="音频使用量" prop="musicUsedSize">
+        <el-input-number v-model="formData.musicUsedSize" :min="0" :max="formData.musicSize" />
+        <span class="ml-2">/ {{ formData.musicSize }}</span>
       </el-form-item>
-      <el-form-item label="视频使用量" prop="videoUsage">
-        <el-input-number v-model="formData.videoUsage" :min="0" :max="formData.videoTotal" />
-        <span class="ml-2">/ {{ formData.videoTotal }}</span>
+      <el-form-item label="视频使用量" prop="videoUsedSize">
+        <el-input-number v-model="formData.videoUsedSize" :min="0" :max="formData.videoSize" />
+        <span class="ml-2">/ {{ formData.videoSize }}</span>
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
@@ -294,6 +294,7 @@
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
+import { getManagementPageApi } from '@/api/AIGC/usage/management'
 
 defineOptions({ name: 'UsageManagement' })
 
@@ -307,7 +308,7 @@ const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
   username: '',
-  studentId: '',
+  studentNo: '',
   className: '',
   status: undefined
 })
@@ -324,24 +325,24 @@ const formLoading = ref(false)
 const formData = ref({
   id: undefined,
   username: '',
-  studentId: '',
+  studentNo: '',
   className: '',
-  textUsage: 0,
-  textTotal: 50,
-  imageUsage: 0,
-  imageTotal: 30,
-  audioUsage: 0,
-  audioTotal: 20,
-  videoUsage: 0,
-  videoTotal: 10,
+  textUsedSize: 0,
+  textSize: 50,
+  imageUsedSize: 0,
+  imageSize: 30,
+  musicUsedSize: 0,
+  musicSize: 20,
+  videoUsedSize: 0,
+  videoSize: 10,
   status: 0,
   lastUsedTime: ''
 })
 const formRules = reactive({
-  textUsage: [{ required: true, message: '文本使用量不能为空', trigger: 'blur' }],
-  imageUsage: [{ required: true, message: '图片使用量不能为空', trigger: 'blur' }],
-  audioUsage: [{ required: true, message: '音频使用量不能为空', trigger: 'blur' }],
-  videoUsage: [{ required: true, message: '视频使用量不能为空', trigger: 'blur' }],
+  textUsedSize: [{ required: true, message: '文本使用量不能为空', trigger: 'blur' }],
+  imageUsedSize: [{ required: true, message: '图片使用量不能为空', trigger: 'blur' }],
+  musicUsedSize: [{ required: true, message: '音频使用量不能为空', trigger: 'blur' }],
+  videoUsedSize: [{ required: true, message: '视频使用量不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '状态不能为空', trigger: 'change' }]
 })
 const formRef = ref()
@@ -349,76 +350,22 @@ const formRef = ref()
 // 选中数据
 const selectedIds = ref([])
 
-// 模拟数据
-const mockData = [
-  {
-    id: 1,
-    username: '张三',
-    studentId: '20210101',
-    className: '软件工程1班',
-    textUsage: 35,
-    textTotal: 50,
-    imageUsage: 18,
-    imageTotal: 30,
-    audioUsage: 5,
-    audioTotal: 20,
-    videoUsage: 2,
-    videoTotal: 10,
-    status: 0,
-    lastUsedTime: '2024-03-20 14:30:00'
-  },
-  {
-    id: 2,
-    username: '李四',
-    studentId: '20210102',
-    className: '软件工程1班',
-    textUsage: 28,
-    textTotal: 50,
-    imageUsage: 22,
-    imageTotal: 30,
-    audioUsage: 8,
-    audioTotal: 20,
-    videoUsage: 4,
-    videoTotal: 10,
-    status: 0,
-    lastUsedTime: '2024-03-21 09:15:00'
-  },
-  {
-    id: 3,
-    username: '王五',
-    studentId: '20210201',
-    className: '软件工程2班',
-    textUsage: 42,
-    textTotal: 50,
-    imageUsage: 25,
-    imageTotal: 30,
-    audioUsage: 12,
-    audioTotal: 20,
-    videoUsage: 7,
-    videoTotal: 10,
-    status: 0,
-    lastUsedTime: '2024-03-19 16:45:00'
-  }
-]
-
 /** 查询使用管理列表 */
 const getList = async () => {
   loading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 过滤数据
-    const filteredData = mockData.filter(item => {
-      const matchUsername = !queryParams.username || item.username.includes(queryParams.username)
-      const matchStudentId = !queryParams.studentId || item.studentId.includes(queryParams.studentId)
-      const matchClassName = !queryParams.className || item.className.includes(queryParams.className)
-      const matchStatus = queryParams.status === undefined || item.status === queryParams.status
-      return matchUsername && matchStudentId && matchClassName && matchStatus
+    const res = await getManagementPageApi({
+      pageNo: queryParams.pageNo,
+      pageSize: queryParams.pageSize,
+      username: queryParams.username,
+      studentNo: queryParams.studentNo,
+      className: queryParams.className,
+      status: queryParams.status
     })
-    
-    list.value = filteredData
-    total.value = filteredData.length
+    list.value = res.list
+    total.value = res.total
+  } catch (error) {
+    message.error('获取列表失败：' + error.message)
   } finally {
     loading.value = false
   }
@@ -455,7 +402,7 @@ const openForm = (type: string, id?: number) => {
   formVisible.value = true
   formTitle.value = '修改使用量'
   formLoading.value = true
-  
+
   try {
     // 获取数据
     const item = mockData.find(item => item.id === id)
@@ -473,27 +420,27 @@ const submitForm = async () => {
   if (!formRef) return
   const valid = await formRef.value.validate()
   if (!valid) return
-  
+
   // 提交请求
   formLoading.value = true
   try {
     // 模拟API请求
     await new Promise(resolve => setTimeout(resolve, 500))
-    
+
     // 更新数据
     const index = mockData.findIndex(item => item.id === formData.value.id)
     if (index !== -1) {
-      mockData[index] = { 
-        ...mockData[index], 
-        textUsage: formData.value.textUsage,
-        imageUsage: formData.value.imageUsage,
-        audioUsage: formData.value.audioUsage,
-        videoUsage: formData.value.videoUsage,
+      mockData[index] = {
+        ...mockData[index],
+        textUsedSize: formData.value.textUsedSize,
+        imageUsedSize: formData.value.imageUsedSize,
+        musicUsedSize: formData.value.musicUsedSize,
+        videoUsedSize: formData.value.videoUsedSize,
         status: formData.value.status,
         lastUsedTime: new Date().toISOString().replace('T', ' ').substring(0, 19)
       }
     }
-    
+
     message.success('修改成功')
     formVisible.value = false
     // 刷新列表
@@ -511,12 +458,12 @@ const handleReset = async (id: number) => {
     // 模拟重置操作
     const index = mockData.findIndex(item => item.id === id)
     if (index !== -1) {
-      mockData[index] = { 
+      mockData[index] = {
         ...mockData[index],
-        textUsage: 0,
-        imageUsage: 0,
-        audioUsage: 0,
-        videoUsage: 0,
+        textUsedSize: 0,
+        imageUsedSize: 0,
+        musicUsedSize: 0,
+        videoUsedSize: 0,
         lastUsedTime: new Date().toISOString().replace('T', ' ').substring(0, 19)
       }
     }
@@ -532,7 +479,7 @@ const handleBatchReset = async () => {
     message.warning('请至少选择一条记录')
     return
   }
-  
+
   try {
     // 删除的二次确认
     await message.confirm(`确定要重置选中的 ${selectedIds.value.length} 条记录吗？`, '警告')
@@ -540,12 +487,12 @@ const handleBatchReset = async () => {
     for (const id of selectedIds.value) {
       const index = mockData.findIndex(item => item.id === id)
       if (index !== -1) {
-        mockData[index] = { 
+        mockData[index] = {
           ...mockData[index],
-          textUsage: 0,
-          imageUsage: 0,
-          audioUsage: 0,
-          videoUsage: 0,
+          textUsedSize: 0,
+          imageUsedSize: 0,
+          musicUsedSize: 0,
+          videoUsedSize: 0,
           lastUsedTime: new Date().toISOString().replace('T', ' ').substring(0, 19)
         }
       }
@@ -572,4 +519,4 @@ onMounted(() => {
 .ml-2 {
   margin-left: 8px;
 }
-</style> 
+</style>
