@@ -39,9 +39,8 @@ export const deleteManagementApi = (id: number) => {
 }
 
 // 重置/批量重置使用情况
-export const resetManagementApi = (ids: number | number[]) => {
-  return request.put({
-    url: '/ai/token-manage/reset',
-    data: Array.isArray(ids) ? { ids } : { id: ids }
+export const resetManagementApi = (data: number | number[]) => {
+  return request.post({
+    url: '/ai/token-manage/reset',data
   })
 }

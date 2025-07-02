@@ -8,9 +8,9 @@
       class="-mb-15px"
       label-width="68px"
     >
-      <el-form-item label="用户名" prop="username">
+      <el-form-item label="用户名" prop="userName">
         <el-input
-          v-model="queryParams.username"
+          v-model="queryParams.userName"
           class="!w-240px"
           clearable
           placeholder="请输入用户名"
@@ -79,7 +79,7 @@
     <el-table v-loading="loading" :data="list" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="50" />
       <el-table-column align="center" label="编号" prop="id" />
-      <el-table-column align="center" label="用户名" prop="username" show-overflow-tooltip />
+      <el-table-column align="center" label="用户名" prop="userName" show-overflow-tooltip />
       <el-table-column align="center" label="学号" prop="studentNo" show-overflow-tooltip />
       <el-table-column align="center" label="班级" prop="className" show-overflow-tooltip />
       <el-table-column align="center" label="文本使用量" min-width="120">
@@ -123,7 +123,7 @@
         :formatter="dateFormatter"
         align="center"
         label="最后使用时间"
-        prop="lastUsedTime"
+        prop="lastTime"
         width="180"
       />
       <el-table-column align="center" label="操作" width="180">
@@ -164,13 +164,13 @@
   <!-- 详情弹窗 -->
   <el-dialog v-model="detailVisible" title="使用详情" width="600px">
     <el-descriptions :column="2" border>
-      <el-descriptions-item label="用户名">{{ detailData.username }}</el-descriptions-item>
+      <el-descriptions-item label="用户名">{{ detailData.userName }}</el-descriptions-item>
       <el-descriptions-item label="学号">{{ detailData.studentNo }}</el-descriptions-item>
       <el-descriptions-item label="班级">{{ detailData.className }}</el-descriptions-item>
       <el-descriptions-item label="状态">
         <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="detailData.status" />
       </el-descriptions-item>
-      <el-descriptions-item label="最后使用时间">{{ detailData.lastUsedTime }}</el-descriptions-item>
+      <el-descriptions-item label="最后使用时间">{{ detailData.lastTime }}</el-descriptions-item>
     </el-descriptions>
 
     <el-divider content-position="center">使用量详情</el-divider>
@@ -248,7 +248,7 @@
       label-width="100px"
     >
       <el-form-item label="用户名">
-        <el-input v-model="formData.username" disabled />
+        <el-input v-model="formData.userName" disabled />
       </el-form-item>
       <el-form-item label="学号">
         <el-input v-model="formData.studentNo" disabled />
@@ -257,20 +257,20 @@
         <el-input v-model="formData.className" disabled />
       </el-form-item>
       <el-form-item label="文本使用量" prop="textUsedSize">
-        <el-input-number v-model="formData.textUsedSize" :min="0" :max="formData.textSize" />
-        <span class="ml-2">/ {{ formData.textSize }}</span>
+        <span class="ml-2 mw-3">{{ formData.textUsedSize }}</span> &nbsp;/&nbsp;&nbsp;&nbsp;
+        <el-input-number v-model="formData.textSize" :min="formData.textUsedSize" />
       </el-form-item>
       <el-form-item label="图片使用量" prop="imageUsedSize">
-        <el-input-number v-model="formData.imageUsedSize" :min="0" :max="formData.imageSize" />
-        <span class="ml-2">/ {{ formData.imageSize }}</span>
+        <span class="ml-2 mw-3">{{ formData.imageUsedSize }}</span>&nbsp;/&nbsp;&nbsp;&nbsp;
+        <el-input-number v-model="formData.imageSize" :min="formData.imageSize" />
       </el-form-item>
       <el-form-item label="音频使用量" prop="musicUsedSize">
-        <el-input-number v-model="formData.musicUsedSize" :min="0" :max="formData.musicSize" />
-        <span class="ml-2">/ {{ formData.musicSize }}</span>
+        <span class="ml-2 mw-3">{{ formData.musicUsedSize }}</span>&nbsp;/&nbsp;&nbsp;&nbsp;
+        <el-input-number v-model="formData.musicSize" :min="formData.musicSize" />
       </el-form-item>
       <el-form-item label="视频使用量" prop="videoUsedSize">
-        <el-input-number v-model="formData.videoUsedSize" :min="0" :max="formData.videoSize" />
-        <span class="ml-2">/ {{ formData.videoSize }}</span>
+        <span class="ml-2 mw-3">{{ formData.videoUsedSize }}</span>&nbsp;/&nbsp;&nbsp;&nbsp;
+        <el-input-number v-model="formData.videoSize" :min="formData.videoSize" />
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
@@ -294,7 +294,13 @@
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
-import { getManagementPageApi } from '@/api/AIGC/usage/management'
+import {
+  getManagementDetailApi,
+  getManagementPageApi,
+  managementVO,
+  updateManagementApi,
+  resetManagementApi
+} from '@/api/AIGC/usage/management'
 
 defineOptions({ name: 'UsageManagement' })
 
@@ -307,7 +313,7 @@ const list = ref([]) // 使用管理表格数据
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
-  username: '',
+  userName: '',
   studentNo: '',
   className: '',
   status: undefined
@@ -316,7 +322,7 @@ const queryFormRef = ref() // 搜索的表单
 
 // 详情弹窗
 const detailVisible = ref(false)
-const detailData = ref({})
+const detailData = ref<managementVO>({})
 
 // 表单弹窗
 const formVisible = ref(false)
@@ -324,19 +330,19 @@ const formTitle = ref('')
 const formLoading = ref(false)
 const formData = ref({
   id: undefined,
-  username: '',
+  userName: '',
   studentNo: '',
   className: '',
-  textUsedSize: 0,
-  textSize: 50,
-  imageUsedSize: 0,
-  imageSize: 30,
-  musicUsedSize: 0,
-  musicSize: 20,
-  videoUsedSize: 0,
-  videoSize: 10,
-  status: 0,
-  lastUsedTime: ''
+  textUsedSize: null,
+  textSize: null,
+  imageUsedSize: null,
+  imageSize: null,
+  musicUsedSize: null,
+  musicSize: null,
+  videoUsedSize: null,
+  videoSize: null,
+  status: null,
+  lastTime: ''
 })
 const formRules = reactive({
   textUsedSize: [{ required: true, message: '文本使用量不能为空', trigger: 'blur' }],
@@ -357,7 +363,7 @@ const getList = async () => {
     const res = await getManagementPageApi({
       pageNo: queryParams.pageNo,
       pageSize: queryParams.pageSize,
-      username: queryParams.username,
+      userName: queryParams.userName,
       studentNo: queryParams.studentNo,
       className: queryParams.className,
       status: queryParams.status
@@ -384,11 +390,13 @@ const resetQuery = () => {
 }
 
 /** 查看详情 */
-const handleDetail = (id: number) => {
-  const item = mockData.find(item => item.id === id)
-  if (item) {
-    detailData.value = { ...item }
+const handleDetail = async (id: number) => {
+  try {
+    const res = await getManagementDetailApi(id)
+    detailData.value = res.data
     detailVisible.value = true
+  } catch (error) {
+    message.error('获取详情失败：' + error.message)
   }
 }
 
@@ -398,17 +406,17 @@ const handleSelectionChange = (selection) => {
 }
 
 /** 打开修改表单 */
-const openForm = (type: string, id?: number) => {
+const openForm = async (type: string, id?: number) => {
   formVisible.value = true
   formTitle.value = '修改使用量'
   formLoading.value = true
 
   try {
     // 获取数据
-    const item = mockData.find(item => item.id === id)
-    if (item) {
-      formData.value = { ...item }
-    }
+    const res = await getManagementDetailApi(id)
+    formData.value = res
+  } catch (error) {
+    message.error('获取详情失败：' + error.message)
   } finally {
     formLoading.value = false
   }
@@ -424,27 +432,13 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-
-    // 更新数据
-    const index = mockData.findIndex(item => item.id === formData.value.id)
-    if (index !== -1) {
-      mockData[index] = {
-        ...mockData[index],
-        textUsedSize: formData.value.textUsedSize,
-        imageUsedSize: formData.value.imageUsedSize,
-        musicUsedSize: formData.value.musicUsedSize,
-        videoUsedSize: formData.value.videoUsedSize,
-        status: formData.value.status,
-        lastUsedTime: new Date().toISOString().replace('T', ' ').substring(0, 19)
-      }
-    }
-
+    await updateManagementApi(formData.value)
     message.success('修改成功')
     formVisible.value = false
     // 刷新列表
     await getList()
+  } catch (error) {
+    message.error('修改失败：' + error.message)
   } finally {
     formLoading.value = false
   }
@@ -455,18 +449,7 @@ const handleReset = async (id: number) => {
   try {
     // 删除的二次确认
     await message.confirm('确定要重置该用户的使用量吗？', '警告')
-    // 模拟重置操作
-    const index = mockData.findIndex(item => item.id === id)
-    if (index !== -1) {
-      mockData[index] = {
-        ...mockData[index],
-        textUsedSize: 0,
-        imageUsedSize: 0,
-        musicUsedSize: 0,
-        videoUsedSize: 0,
-        lastUsedTime: new Date().toISOString().replace('T', ' ').substring(0, 19)
-      }
-    }
+    await resetManagementApi([id])
     message.success('重置成功')
     // 刷新列表
     await getList()
@@ -483,20 +466,7 @@ const handleBatchReset = async () => {
   try {
     // 删除的二次确认
     await message.confirm(`确定要重置选中的 ${selectedIds.value.length} 条记录吗？`, '警告')
-    // 模拟批量重置操作
-    for (const id of selectedIds.value) {
-      const index = mockData.findIndex(item => item.id === id)
-      if (index !== -1) {
-        mockData[index] = {
-          ...mockData[index],
-          textUsedSize: 0,
-          imageUsedSize: 0,
-          musicUsedSize: 0,
-          videoUsedSize: 0,
-          lastUsedTime: new Date().toISOString().replace('T', ' ').substring(0, 19)
-        }
-      }
-    }
+    await resetManagementApi(selectedIds.value)
     message.success('批量重置成功')
     // 刷新列表
     await getList()
@@ -518,5 +488,8 @@ onMounted(() => {
 }
 .ml-2 {
   margin-left: 8px;
+}
+.mw-3{
+  min-width: 30px;
 }
 </style>

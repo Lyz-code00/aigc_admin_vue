@@ -247,5 +247,6 @@ export enum DICT_TYPE {
   IOT_DATA_BRIDGE_TYPE_ENUM = 'iot_data_bridge_type_enum', // 桥梁类型
 
   // ========== TRAINING - 实训模块 ==========
-  TRAINING_RESOURCE_CATEGORY = 'Resource_Category' // 实训资源类别
+  TRAINING_RESOURCE_CATEGORY = 'Resource_Category', // 实训资源类别
+  TRAINING_GENERATION_STATUS = 'Generation_Status' // 实训生成情况状态枚举
 }
