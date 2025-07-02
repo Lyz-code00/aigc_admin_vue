@@ -748,6 +748,51 @@ const remainingRouter: AppRouteRecordRaw[] = [
     ]
   },
   {
+    path: '/case',
+    component: Layout,
+    name: 'Case',
+    meta: {
+      title: '案例库',
+      icon: 'ep:collection',
+      alwaysShow: true
+    },
+    children: [
+      {
+        path: 'index',
+        component: () => import('@/views/case/index.vue'),
+        name: 'CaseIndex',
+        meta: {
+          title: '案例管理',
+          icon: 'ep:document'
+        }
+      },
+      {
+        path: 'create',
+        component: () => import('@/views/case/form.vue'),
+        name: 'CaseCreate',
+        meta: {
+          title: '创建案例',
+          icon: 'ep:plus',
+          noCache: true,
+          hidden: true,
+          activeMenu: '/case/index'
+        }
+      },
+      {
+        path: 'update/:id',
+        component: () => import('@/views/case/form.vue'),
+        name: 'CaseUpdate',
+        meta: {
+          title: '编辑案例',
+          icon: 'ep:edit',
+          noCache: true,
+          hidden: true,
+          activeMenu: '/case/index'
+        }
+      }
+    ]
+  },
+  {
     path: '/toolset',
     component: Layout,
     name: 'ToolSet',
