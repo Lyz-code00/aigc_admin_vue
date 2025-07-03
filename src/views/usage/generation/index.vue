@@ -102,7 +102,31 @@
         </template>
       </el-table-column>
       <el-table-column align="center" label="问题" prop="inputContent" show-overflow-tooltip />
-      <el-table-column align="center" label="回答" prop="outputContent" show-overflow-tooltip />
+      <el-table-column align="center" label="回答" prop="outputContent" show-overflow-tooltip >
+        <template #default="scope">
+          <div v-if="scope.row.type === 'text'">{{ scope.row.outputContent }}</div>
+          <div v-else-if="scope.row.type === 'image'">
+            <el-image
+              :src="scope.row.outputContent"
+              fit="cover"
+              :hide-on-click-modal="true"
+              style="max-height: 100px; width: 50%"
+            />
+          </div>
+          <div v-else-if="scope.row.type === 'music'">
+            <audio controls style="width: 100%">
+              <source :src="scope.row.outputContent" type="audio/mpeg" />
+              您的浏览器不支持音频元素。
+            </audio>
+          </div>
+          <div v-else-if="scope.row.type === 'video'">
+            <video controls style="width: 100%; max-height: 100px;">
+              <source :src="scope.row.outputContent" type="video/mp4" />
+              您的浏览器不支持视频元素。
+            </video>
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column align="center" label="耗时(秒)" prop="consumeTime" width="100" />
       <el-table-column align="center" label="状态" prop="status" width="80">
         <template #default="scope">
@@ -144,15 +168,11 @@
       <el-descriptions-item label="学生姓名">{{ detailData.userName }}</el-descriptions-item>
       <el-descriptions-item label="班级">{{ detailData.className }}</el-descriptions-item>
       <el-descriptions-item label="类型">
-        <template #default="scope">
-          <dict-tag :type="DICT_TYPE.TRAINING_RESOURCE_CATEGORY" :value="scope.row.type" />
-        </template>
+        <dict-tag :type="DICT_TYPE.TRAINING_RESOURCE_CATEGORY" :value="detailData.type" />
       </el-descriptions-item>
       <el-descriptions-item label="创建时间">{{ detailData.createTime }}</el-descriptions-item>
       <el-descriptions-item label="状态">
-        <el-tag :type="detailData.status === 1 ? 'success' : 'danger'">
-          {{ detailData.status === 1 ? '成功' : '失败' }}
-        </el-tag>
+        <dict-tag :type="DICT_TYPE.TRAINING_GENERATION_STATUS" :value="detailData.status" />
       </el-descriptions-item>
       <el-descriptions-item label="耗时">{{ detailData.consumeTime }} 秒</el-descriptions-item>
     </el-descriptions>
@@ -175,25 +195,25 @@
         </div>
       </template>
       <div v-if="detailData.type === 'text'">{{ detailData.outputContent }}</div>
-      <div v-else-if="detailData.type === 'image' && detailData.imageUrl">
+      <div v-else-if="detailData.type === 'image'">
         <div class="mb-2">{{ detailData.outputContent }}</div>
         <el-image
-          :src="detailData.imageUrl"
-          :preview-src-list="[detailData.imageUrl]"
+          :src="detailData.outputContent"
+          :preview-src-list="[detailData.outputContent]"
           style="max-width: 100%; max-height: 300px;"
         />
       </div>
-      <div v-else-if="detailData.type === 'audio' && detailData.audioUrl">
+      <div v-else-if="detailData.type === 'music'">
         <div class="mb-2">{{ detailData.outputContent }}</div>
         <audio controls style="width: 100%">
-          <source :src="detailData.audioUrl" type="audio/mpeg" />
+          <source :src="detailData.outputContent" type="audio/mpeg" />
           您的浏览器不支持音频元素。
         </audio>
       </div>
-      <div v-else-if="detailData.type === 'video' && detailData.videoUrl">
+      <div v-else-if="detailData.type === 'video'">
         <div class="mb-2">{{ detailData.outputContent }}</div>
         <video controls style="width: 100%; max-height: 300px;">
-          <source :src="detailData.videoUrl" type="video/mp4" />
+          <source :src="detailData.outputContent" type="video/mp4" />
           您的浏览器不支持视频元素。
         </video>
       </div>
@@ -209,7 +229,7 @@
 <script lang="ts" setup>
 import {DICT_TYPE, getIntDictOptions, getStrDictOptions} from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
-import {generationVO, getGenerationPageApi} from '@/api/AIGC/usage/generation'
+import {generationVO, getGenerationPageApi, getGenerationDetailApi} from '@/api/AIGC/usage/generation'
 
 defineOptions({ name: 'GenerationStatus' })
 
@@ -241,11 +261,7 @@ const getList = async () => {
   try {
     // 处理时间范围参数
     let params: any = { ...queryParams }
-    if (params.createTime && params.createTime.length === 2) {
-      params.beginCreateTime = params.createTime[0]
-      params.endCreateTime = params.createTime[1]
-    }
-    delete params.createTime
+    console.log(params.createTime,'这是查询时间')
     const res = await getGenerationPageApi(params)
     list.value = res.list || []
     total.value = res.total || 0
@@ -269,11 +285,17 @@ const resetQuery = () => {
 }
 
 /** 查看详情 */
-const handleDetail = (id: number) => {
-  const item = list.value.find((item: any) => item.id === id)
-  if (item) {
-    detailData.value = { ...item }
+const handleDetail = async (id: number) => {
+  loading.value = true
+  try {
+    const res = await getGenerationDetailApi(id)
+    console.log(res,'这是详细信息')
+    detailData.value = { ...res }
     detailVisible.value = true
+  } catch (error: any) {
+    message.error('获取详情失败：' + (error.message || error))
+  } finally {
+    loading.value = false
   }
 }
 

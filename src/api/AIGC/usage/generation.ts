@@ -1,11 +1,13 @@
 import request from "@/config/axios";
 
 export interface generationVO {
-  id: number
-  studentNo: number
+  id?: number
+  studentNo?: string
+  userName?: string
   classId?: number
   className?: string
   type?: string
+  status?: number
   inputContent?: string
   outputContent?: string
   consumeTime?: number
