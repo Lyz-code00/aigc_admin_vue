@@ -8,12 +8,12 @@
               <template #content>
                 <span class="text-large font-600 mr-3">{{ resource.name }}</span>
                 <div class="meta-info">
-                  <el-tag type="primary">{{ 
-                    resource.category === 'text' ? '文本' : 
+                  <el-tag type="primary">{{
+                    resource.category === 'text' ? '文本' :
                     resource.category === 'video' ? '视频' : '图片'
                   }}</el-tag>
-                  <el-tag type="warning">难度: {{ 
-                    resource.difficulty === 'easy' ? '简单' : 
+                  <el-tag type="warning">难度: {{
+                    resource.difficulty === 'easy' ? '简单' :
                     resource.difficulty === 'medium' ? '中等' : '困难'
                   }}</el-tag>
                   <el-tag type="info">{{ resource.aiTag || '图像生成' }}</el-tag>
@@ -34,8 +34,8 @@
 
         <el-divider content-position="left">操作步骤</el-divider>
         <div class="steps-container">
-          <el-card 
-            v-for="step in resource.steps" 
+          <el-card
+            v-for="step in resource.steps"
             :key="step.stepId"
             class="step-card"
           >
@@ -53,6 +53,7 @@
 
 <script lang="ts" setup>
 import { useRoute, useRouter } from 'vue-router'
+import { getResourceDetailApi } from '@/api/AIGC/training/resource'
 
 defineOptions({ name: 'TrainingResourceView' })
 
@@ -99,12 +100,15 @@ const goBack = () => {
 const getResourceDetail = async () => {
   loading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 实际项目中，这里应该调用API获取资源详情
-    // 现在使用模拟数据
-    
+    const data = await getResourceDetailApi(resourceId.value)
+    if (data) {
+      resource.value = data
+    } else {
+      message.error('获取资源详情失败')
+    }
+  } catch (error) {
+    console.error('获取资源详情失败:', error)
+    message.error('获取资源详情失败')
   } finally {
     loading.value = false
   }
@@ -368,4 +372,4 @@ ol, ul {
   padding-left: 20px;
   margin: 12px 0;
 }
-</style> 
+</style>

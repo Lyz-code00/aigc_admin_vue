@@ -4,7 +4,7 @@
 import request from "@/config/axios"
 
 export interface resourceVO {
-  id: number
+  id?: number
   name: string
   content?: string
   classIds?: number
@@ -23,7 +23,7 @@ export interface resourceVO {
 }
 
 // 更新AI实训资源 /ai/sln-resource/update PUT
-export function updateResourceApi(data: resourceVO) {
+export function updateResourceApi(data: any) {
   return request.put({
     url: '/ai/sln-resource/update',
     data

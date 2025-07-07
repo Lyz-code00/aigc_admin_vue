@@ -17,30 +17,30 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="资源类别" prop="category">
+      <el-form-item label="资源类别" prop="typeCode">
         <el-select
-          v-model="queryParams.category"
+          v-model="queryParams.typeCode"
           class="!w-240px"
           clearable
           placeholder="请选择资源类别"
         >
           <el-option
-            v-for="item in categoryOptions"
+            v-for="item in getStrDictOptions(DICT_TYPE.TRAINING_RESOURCE_CATEGORY)"
             :key="item.value"
             :label="item.label"
             :value="item.value"
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="难度" prop="difficulty">
+      <el-form-item label="难度" prop="difficultyCode">
         <el-select
-          v-model="queryParams.difficulty"
+          v-model="queryParams.difficultyCode"
           class="!w-240px"
           clearable
           placeholder="请选择难度"
         >
           <el-option
-            v-for="item in difficultyOptions"
+            v-for="item in getStrDictOptions(DICT_TYPE.TRAINING_TASK_DIFFICULTY)"
             :key="item.value"
             :label="item.label"
             :value="item.value"
@@ -73,33 +73,17 @@
     <el-table v-loading="loading" :data="list">
       <el-table-column align="center" label="编号" prop="id" width="80" />
       <el-table-column align="center" label="资源名称" prop="name" show-overflow-tooltip />
-      <el-table-column align="center" label="资源类别" prop="category" width="100">
+      <el-table-column align="center" label="资源类别" prop="typeCode" width="100">
         <template #default="scope">
-          <el-tag 
-            :type="scope.row.category === 'text' ? 'info' : 
-                  scope.row.category === 'video' ? 'success' : 'warning'"
-          >
-            {{ 
-              scope.row.category === 'text' ? '文本' : 
-              scope.row.category === 'video' ? '视频' : '图片'
-            }}
-          </el-tag>
+          <dict-tag :type="DICT_TYPE.TRAINING_RESOURCE_CATEGORY" :value="scope.row.typeCode" />
         </template>
       </el-table-column>
-      <el-table-column align="center" label="难度" prop="difficulty" width="100">
+      <el-table-column align="center" label="难度" prop="difficultyCode" width="100">
         <template #default="scope">
-          <el-tag 
-            :type="scope.row.difficulty === 'easy' ? 'info' : 
-                  scope.row.difficulty === 'medium' ? 'warning' : 'danger'"
-          >
-            {{ 
-              scope.row.difficulty === 'easy' ? '简单' : 
-              scope.row.difficulty === 'medium' ? '中等' : '困难'
-            }}
-          </el-tag>
+          <dict-tag :type="DICT_TYPE.TRAINING_TASK_DIFFICULTY" :value="scope.row.difficultyCode" />
         </template>
       </el-table-column>
-      <el-table-column align="center" label="步骤数" prop="stepCount" width="80" />
+      <el-table-column align="center" label="步骤数" prop="stepSize" width="80" />
       <el-table-column
         :formatter="dateFormatter"
         align="center"
@@ -133,7 +117,7 @@
           <el-button
             link
             type="danger"
-            @click="handleDelete(scope.row.id)"
+            @click="handleDelete(scope.row)"
           >
             删除
           </el-button>
@@ -196,6 +180,8 @@
 <script lang="ts" setup>
 import { dateFormatter } from '@/utils/formatTime'
 import { useRouter } from 'vue-router'
+import {DICT_TYPE, getStrDictOptions} from "@/utils/dict";
+import { getResourcePageApi, deleteResourceApi } from '@/api/AIGC/training/resource'
 
 defineOptions({ name: 'TrainingResource' })
 
@@ -210,24 +196,10 @@ const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
   name: '',
-  category: undefined,
-  difficulty: undefined
+  typeCode: undefined,
+  difficultyCode: undefined
 })
 const queryFormRef = ref() // 搜索的表单
-
-// 资源类别选项
-const categoryOptions = [
-  { value: 'text', label: '文本' },
-  { value: 'video', label: '视频' },
-  { value: 'image', label: '图片' }
-]
-
-// 难度选项
-const difficultyOptions = [
-  { value: 'easy', label: '简单' },
-  { value: 'medium', label: '中等' },
-  { value: 'hard', label: '困难' }
-]
 
 // 班级选项
 const classOptions = [
@@ -254,90 +226,13 @@ const publishRules = reactive({
 })
 const publishFormRef = ref()
 
-// 模拟数据
-const mockData = [
-  {
-    id: 1,
-    name: 'Vue组件开发实训',
-    category: 'text',
-    difficulty: 'medium',
-    stepCount: 5,
-    createTime: '2024-05-15 10:30:00',
-    stem: 'Vue组件开发基础教程',
-    analysis: 'Vue组件开发详细解析',
-    steps: [
-      {
-        desc: '创建组件',
-        options: [{ content: '使用Vue CLI创建组件' }]
-      },
-      {
-        desc: '定义props',
-        options: [{ content: '设置组件的props属性' }]
-      }
-    ],
-    enableAI: true
-  },
-  {
-    id: 2,
-    name: 'React状态管理',
-    category: 'video',
-    difficulty: 'hard',
-    stepCount: 4,
-    createTime: '2024-05-16 14:20:00',
-    stem: 'React状态管理教程',
-    analysis: 'React状态管理详细解析',
-    steps: [
-      {
-        desc: '使用useState',
-        options: [{ content: '学习React useState钩子' }]
-      },
-      {
-        desc: '使用useReducer',
-        options: [{ content: '学习React useReducer钩子' }]
-      }
-    ],
-    enableAI: false
-  },
-  {
-    id: 3,
-    name: 'UI设计基础',
-    category: 'image',
-    difficulty: 'easy',
-    stepCount: 3,
-    createTime: '2024-05-17 09:45:00',
-    stem: 'UI设计基础教程',
-    analysis: 'UI设计基础详细解析',
-    steps: [
-      {
-        desc: '色彩理论',
-        options: [{ content: '学习色彩搭配基础' }]
-      },
-      {
-        desc: '排版原则',
-        options: [{ content: '学习文字排版原则' }]
-      }
-    ],
-    enableAI: true
-  }
-]
-
 /** 查询实训资源列表 */
 const getList = async () => {
   loading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 过滤数据
-    const filteredData = mockData.filter(item => {
-      const matchName = !queryParams.name || item.name.includes(queryParams.name)
-      const matchCategory = !queryParams.category || item.category === queryParams.category
-      const matchDifficulty = !queryParams.difficulty || item.difficulty === queryParams.difficulty
-      return matchName && matchCategory && matchDifficulty
-    })
-    
-    list.value = filteredData
-    total.value = filteredData.length
+    const res = await getResourcePageApi(queryParams)
+    list.value = res.list
+    total.value = res.total
   } finally {
     loading.value = false
   }
@@ -373,10 +268,8 @@ const handleEdit = (id: number) => {
 /** 发布按钮操作 */
 const handlePublish = (id: number) => {
   publishForm.resourceId = id
-  const resource = mockData.find(item => item.id === id)
-  if (resource) {
-    publishForm.taskName = resource.name
-  }
+  // 这里如需获取详情可调用 getResourceDetailApi
+  publishForm.taskName = ''
   publishForm.classes = []
   publishForm.trainingTime = []
   publishVisible.value = true
@@ -388,13 +281,13 @@ const submitPublish = async () => {
   if (!publishFormRef) return
   const valid = await publishFormRef.value.validate()
   if (!valid) return
-  
+
   // 提交请求
   publishLoading.value = true
   try {
     // 模拟API请求
     await new Promise(resolve => setTimeout(resolve, 1000))
-    
+
     message.success('发布成功')
     publishVisible.value = false
   } finally {
@@ -403,23 +296,20 @@ const submitPublish = async () => {
 }
 
 /** 删除按钮操作 */
-const handleDelete = async (id: number) => {
+const handleDelete = async (row: object) => {
   try {
-    // 删除的二次确认
-    await message.delConfirm()
+    await message.delConfirm('确定要删除【' + row.name + '】资源吗？')
     // 模拟删除操作
-    const index = mockData.findIndex(item => item.id === id)
-    if (index !== -1) {
-      mockData.splice(index, 1)
-    }
-    message.success(t('common.delSuccess'))
-    // 刷新列表
+    await deleteResourceApi(row.id)
+    message.success('删除'+ row.name + '成功')
     await getList()
-  } catch {}
+  } catch {
+    message.error('删除'+ row.name + '失败或取消')
+  }
 }
 
 // 初始化
 onMounted(() => {
   getList()
 })
-</script> 
+</script>

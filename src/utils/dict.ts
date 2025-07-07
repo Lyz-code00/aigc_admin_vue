@@ -248,5 +248,6 @@ export enum DICT_TYPE {
 
   // ========== TRAINING - 实训模块 ==========
   TRAINING_RESOURCE_CATEGORY = 'Resource_Category', // 实训资源类别
-  TRAINING_GENERATION_STATUS = 'Generation_Status' // 实训生成情况状态枚举
+  TRAINING_GENERATION_STATUS = 'Generation_Status', // 实训生成情况状态
+  TRAINING_TASK_DIFFICULTY = 'Training_Task_Difficulty', // 实训任务难度
 }
