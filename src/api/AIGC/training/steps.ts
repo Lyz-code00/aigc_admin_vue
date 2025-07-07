@@ -1,3 +1,6 @@
+/**
+ * AI实训资源 ---- 步骤
+ * */
 import request from "@/config/axios"
 
 export interface TrainingStepVO {
