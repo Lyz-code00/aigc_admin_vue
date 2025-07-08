@@ -134,7 +134,12 @@
   </ContentWrap>
 
   <!-- 发布弹窗 -->
-  <el-dialog v-model="publishVisible" title="发布实训任务" width="500px">
+  <el-dialog
+    v-model="publishVisible"
+    title="发布实训任务"
+    width="500px"
+    @close="handleClosePublish"
+  >
     <el-form
       ref="publishFormRef"
       v-loading="publishLoading"
@@ -142,23 +147,23 @@
       :rules="publishRules"
       label-width="100px"
     >
-      <el-form-item label="任务名称" prop="taskName">
-        <el-input v-model="publishForm.taskName" placeholder="请输入任务名称" />
+      <el-form-item label="任务名称" prop="name">
+        <el-input v-model="publishForm.name" placeholder="请输入任务名称" />
       </el-form-item>
-      <el-form-item label="发布班级" prop="classes">
-        <el-select
-          v-model="publishForm.classes"
+      <el-form-item label="发布班级" prop="classIds">
+        <el-tree-select
+          v-model="publishForm.classIds"
+          :data="classOptions"
           multiple
           class="!w-full"
           placeholder="请选择发布班级"
-        >
-          <el-option
-            v-for="item in classOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-        </el-select>
+          :props="{
+            value: 'id',
+            label: 'name',
+            children: 'children'
+          }"
+          @change="handleClassChange"
+        />
       </el-form-item>
       <el-form-item label="实训时间" prop="trainingTime">
         <el-date-picker
@@ -167,12 +172,15 @@
           start-placeholder="开始时间"
           end-placeholder="结束时间"
           class="!w-full"
+          format="YYYY-MM-DD HH:mm:ss"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          @change="handleTimeChange"
         />
       </el-form-item>
     </el-form>
     <template #footer>
       <el-button :disabled="publishLoading" type="primary" @click="submitPublish">确 定</el-button>
-      <el-button @click="publishVisible = false">取 消</el-button>
+      <el-button @click="handleClosePublish">取 消</el-button>
     </template>
   </el-dialog>
 </template>
@@ -181,7 +189,9 @@
 import { dateFormatter } from '@/utils/formatTime'
 import { useRouter } from 'vue-router'
 import {DICT_TYPE, getStrDictOptions} from "@/utils/dict";
-import { getResourcePageApi, deleteResourceApi } from '@/api/AIGC/training/resource'
+import { getResourcePageApi, deleteResourceApi, publishResourceApi } from '@/api/AIGC/training/resource'
+import {getSimpleDeptList} from "@/api/system/dept"
+import { handleTree } from '@/utils/tree'
 
 defineOptions({ name: 'TrainingResource' })
 
@@ -202,29 +212,89 @@ const queryParams = reactive({
 const queryFormRef = ref() // 搜索的表单
 
 // 班级选项
-const classOptions = [
-  { value: '软件工程1班', label: '软件工程1班' },
-  { value: '软件工程2班', label: '软件工程2班' },
-  { value: '计算机科学1班', label: '计算机科学1班' },
-  { value: '计算机科学2班', label: '计算机科学2班' },
-  { value: '网络工程1班', label: '网络工程1班' }
-]
+const classOptions = ref<any[]>([])
+
+// 获取班级数据
+const getClassOptions = async () => {
+  try {
+    const res = await getSimpleDeptList()
+    // 转换为树形结构
+    const treeData = handleTree(res)
+    classOptions.value = treeData
+  } catch (error) {
+    message.error('获取班级数据失败')
+  }
+}
 
 // 发布弹窗
 const publishVisible = ref(false)
 const publishLoading = ref(false)
 const publishForm = reactive({
-  resourceId: undefined as number | undefined,
-  taskName: '',
-  classes: [] as string[],
-  trainingTime: [] as any[]
+  id: undefined as number | undefined,
+  name: '',
+  classIds: [] as number[],
+  className: [] as string[],
+  trainingTime: [] as string[],
+  startTime: '',
+  endTime: ''
 })
 const publishRules = reactive({
-  taskName: [{ required: true, message: '任务名称不能为空', trigger: 'blur' }],
-  classes: [{ required: true, message: '发布班级不能为空', trigger: 'change' }],
+  name: [{ required: true, message: '任务名称不能为空', trigger: 'blur' }],
+  classIds: [{ required: true, message: '发布班级不能为空', trigger: 'change' }],
   trainingTime: [{ required: true, message: '实训时间不能为空', trigger: 'change' }]
 })
 const publishFormRef = ref()
+
+// 处理班级选择变化
+const handleClassChange = (values: number[]) => {
+  publishForm.classIds = values
+  // 根据选中的ID查找对应的班级名称
+  publishForm.className = values.map(id => {
+    const findNodeName = (nodes: any[]): string => {
+      for (const node of nodes) {
+        if (node.id === id) return node.name
+        if (node.children) {
+          const name = findNodeName(node.children)
+          if (name) return name
+        }
+      }
+      return ''
+    }
+    return findNodeName(classOptions.value)
+  }).filter(name => name) // 过滤掉空值
+}
+
+// 处理时间变化
+const handleTimeChange = (times: [string, string]) => {
+  if (times) {
+    publishForm.startTime = times[0]
+    publishForm.endTime = times[1]
+  } else {
+    publishForm.startTime = ''
+    publishForm.endTime = ''
+  }
+}
+
+// 重置发布表单
+const resetPublishForm = () => {
+  publishForm.id = undefined
+  publishForm.name = ''
+  publishForm.classIds = ''
+  publishForm.className = ''
+  publishForm.trainingTime = []
+  publishForm.startTime = ''
+  publishForm.endTime = ''
+  // 重置表单的校验结果
+  if (publishFormRef.value) {
+    publishFormRef.value.resetFields()
+  }
+}
+
+// 关闭弹窗
+const handleClosePublish = () => {
+  publishVisible.value = false
+  resetPublishForm()
+}
 
 /** 查询实训资源列表 */
 const getList = async () => {
@@ -267,11 +337,7 @@ const handleEdit = (id: number) => {
 
 /** 发布按钮操作 */
 const handlePublish = (id: number) => {
-  publishForm.resourceId = id
-  // 这里如需获取详情可调用 getResourceDetailApi
-  publishForm.taskName = ''
-  publishForm.classes = []
-  publishForm.trainingTime = []
+  publishForm.id = id
   publishVisible.value = true
 }
 
@@ -285,11 +351,24 @@ const submitPublish = async () => {
   // 提交请求
   publishLoading.value = true
   try {
-    // 模拟API请求
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    // 准备提交的数据
+    const submitData = {
+      id: publishForm.id,
+      name: publishForm.name,
+      classIds: publishForm.classIds.join(','),
+      className: publishForm.className.join(','),
+      startTime: publishForm.startTime,
+      endTime: publishForm.endTime
+    }
 
+    // 调用发布接口
+    await publishResourceApi(submitData)
     message.success('发布成功')
-    publishVisible.value = false
+    handleClosePublish()
+    // 刷新列表
+    await getList()
+  } catch (error) {
+    message.error('发布失败：' + error.message)
   } finally {
     publishLoading.value = false
   }
@@ -311,5 +390,6 @@ const handleDelete = async (row: object) => {
 // 初始化
 onMounted(() => {
   getList()
+  getClassOptions() // 获取班级数据
 })
 </script>

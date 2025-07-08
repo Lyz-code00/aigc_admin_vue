@@ -31,9 +31,9 @@ export function updateResourceApi(data: any) {
   })
 }
 
-// 发布AI实训资源（只传入发布班级及状态值 0 未发布 1 已发布）
-export function publishResourceApi(id: number, status: number) {
-  return request.put({ url: '/ai/sln-resource/release', params: { id, status }})
+// 发布AI实训资源
+export function publishResourceApi(data: any) {
+  return request.put({ url: '/ai/sln-resource/release', data})
 }
 
 // 创建AI实训资源 /ai/sln-resource/create POST
