@@ -43,17 +43,15 @@
               <el-input v-model="step.name" placeholder="步骤名称" />
             </el-form-item>
 
-            <el-form-item :label="`步骤详情`">
-              <div v-for="(option, optionIndex) in step.options" :key="optionIndex" class="option-item">
-                <div class="editor-simple">
-                  <form-create
-                    v-if="stepApis && stepApis[stepIndex] && stepApis[stepIndex][optionIndex] !== undefined && stepRules && stepRules[stepIndex] && stepRules[stepIndex][optionIndex]"
-                    v-model:api="stepApis[stepIndex][optionIndex]"
-                    :rule="stepRules[stepIndex][optionIndex]"
-                    :option="formOption"
-                  />
-                  <div v-else class="loading-placeholder">加载中...</div>
-                </div>
+            <el-form-item :label="`步骤详情`" :prop="`resourceStepList[${stepIndex}].describeContent`">
+              <div class="editor-simple">
+                <form-create
+                  v-if="stepApis && stepApis[stepIndex] && stepApis[stepIndex][0] !== undefined && stepRules && stepRules[stepIndex] && stepRules[stepIndex][0]"
+                  v-model:api="stepApis[stepIndex][0]"
+                  :rule="stepRules[stepIndex][0]"
+                  :option="formOption"
+                />
+                <div v-else class="loading-placeholder">加载中...</div>
               </div>
             </el-form-item>
           </div>
@@ -139,9 +137,7 @@
     resourceStepList: [
       {
         name: '',
-        options: [
-          { content: '' }
-        ]
+        describeContent: ''
       }
     ],
     difficultyCode: 'medium',
@@ -215,11 +211,18 @@
         resourceForm.difficultyCode = data.difficultyCode || ''
         resourceForm.aiCorrect = data.aiCorrect || false
 
-        // 初始化步骤列表（如果API暂未返回，使用默认值）
-        resourceForm.resourceStepList = [{
-          name: '',
-          options: [{ content: '' }]
-        }]
+        // 初始化步骤列表
+        if (data.resourceStepList && Array.isArray(data.resourceStepList)) {
+          resourceForm.resourceStepList = data.resourceStepList.map(step => ({
+            name: step.name || '',
+            describeContent: step.describeContent || ''
+          }))
+        } else {
+          resourceForm.resourceStepList = [{
+            name: '',
+            describeContent: ''
+          }]
+        }
 
         // 重新初始化步骤编辑器
         await nextTick()
@@ -242,17 +245,13 @@
             scoringFApi.value.setValue('scoringStandard', data.scoringStandard)
           }
 
-          // 如果有步骤数据，设置步骤内容
+          // 设置步骤内容到富文本编辑器
           if (data.resourceStepList && Array.isArray(data.resourceStepList)) {
             data.resourceStepList.forEach((step, stepIndex) => {
-              if (step.options && Array.isArray(step.options)) {
-                step.options.forEach((option, optionIndex) => {
-                  const api = stepApis.value[stepIndex]?.[optionIndex]
-                  if (api) {
-                    const fieldName = `step_${stepIndex}_${optionIndex}`
-                    api.setValue(fieldName, option.content || '')
-                  }
-                })
+              const api = stepApis.value[stepIndex]?.[0]
+              if (api) {
+                const fieldName = `step_${stepIndex}_0`
+                api.setValue(fieldName, step.describeContent || '')
               }
             })
           }
@@ -338,20 +337,17 @@
     }
 
     // 为每个步骤初始化编辑器
-    resourceForm.resourceStepList.forEach((step, stepIndex) => {
+    resourceForm.resourceStepList.forEach((_, stepIndex) => {
       if (!stepApis.value[stepIndex]) {
-        stepApis.value[stepIndex] = step.options.map(() => null)
+        stepApis.value[stepIndex] = [null]
       }
 
       if (!stepRules.value[stepIndex]) {
-        stepRules.value[stepIndex] = step.options.map((_, optionIndex) => {
-          const fieldName = `step_${stepIndex}_${optionIndex}`
-          return formCreate.parseJson(JSON.stringify([{
-            ...commonConfig,
-            field: fieldName,
-            name: fieldName
-          }]))
-        })
+        stepRules.value[stepIndex] = [formCreate.parseJson(JSON.stringify([{
+          ...commonConfig,
+          field: `step_${stepIndex}_0`,
+          name: `step_${stepIndex}_0`
+        }]))]
       }
     })
   }
@@ -365,11 +361,7 @@
   const addStep = () => {
     const newStep = {
       name: '',
-      options: [
-        {
-          content: ''
-        }
-      ]
+      describeContent: ''
     }
     resourceForm.resourceStepList.push(newStep)
 
@@ -378,7 +370,7 @@
 
     // 扩展现有的stepApis数组
     if (!stepApis.value[stepIndex]) {
-      stepApis.value[stepIndex] = newStep.options.map(() => null)
+      stepApis.value[stepIndex] = [null]
     }
 
     // 扩展现有的stepRules数组
@@ -393,14 +385,11 @@
         }
       }
 
-      stepRules.value[stepIndex] = newStep.options.map((_, optionIndex) => {
-        const fieldName = `step_${stepIndex}_${optionIndex}`
-        return formCreate.parseJson(JSON.stringify([{
-          ...commonConfig,
-          field: fieldName,
-          name: fieldName
-        }]))
-      })
+      stepRules.value[stepIndex] = [formCreate.parseJson(JSON.stringify([{
+        ...commonConfig,
+        field: `step_${stepIndex}_0`,
+        name: `step_${stepIndex}_0`
+      }]))]
     }
   }
 
@@ -445,30 +434,28 @@
           return
         }
 
-        // 获取并验证每个选项的内容
-        for (let optionIndex = 0; optionIndex < step.options.length; optionIndex++) {
-          const api = stepApis.value[stepIndex]?.[optionIndex]
-          if (!api) {
-            console.error(`步骤 ${stepIndex + 1} 的编辑器 API 未初始化`)
-            continue
-          }
-
-          const fieldName = `step_${stepIndex}_${optionIndex}`
-          const value = api.getValue(fieldName)
-
-          if (!value) {
-            message.error(`请输入步骤 ${stepIndex + 1} 的内容`)
-            return
-          }
-
-          // 直接更新对应选项的内容
-          step.options[optionIndex].content = value
+        // 获取步骤内容
+        const api = stepApis.value[stepIndex]?.[0]
+        if (!api) {
+          console.error(`步骤 ${stepIndex + 1} 的编辑器 API 未初始化`)
+          continue
         }
+
+        const fieldName = `step_${stepIndex}_0`
+        const value = api.getValue(fieldName)
+
+        if (!value) {
+          message.error(`请输入步骤 ${stepIndex + 1} 的内容`)
+          return
+        }
+
+        // 更新步骤内容
+        step.describeContent = value
       }
 
       // 再次验证所有步骤的内容是否已正确设置
       const hasEmptyContent = resourceForm.resourceStepList.some(step =>
-        step.options.some(option => !option.content)
+        !step.describeContent
       )
 
       if (hasEmptyContent) {
