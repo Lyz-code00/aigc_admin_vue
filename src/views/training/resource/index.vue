@@ -279,8 +279,8 @@ const handleTimeChange = (times: [string, string]) => {
 const resetPublishForm = () => {
   publishForm.id = undefined
   publishForm.name = ''
-  publishForm.classIds = ''
-  publishForm.className = ''
+  publishForm.classIds = []
+  publishForm.className = []
   publishForm.trainingTime = []
   publishForm.startTime = ''
   publishForm.endTime = ''
@@ -358,7 +358,8 @@ const submitPublish = async () => {
       classIds: publishForm.classIds.join(','),
       className: publishForm.className.join(','),
       startTime: publishForm.startTime,
-      endTime: publishForm.endTime
+      endTime: publishForm.endTime,
+      status: 1
     }
 
     // 调用发布接口

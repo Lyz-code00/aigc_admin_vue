@@ -17,9 +17,9 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="资源类别" prop="category">
+      <el-form-item label="资源类别" prop="typeCode">
         <el-select
-          v-model="queryParams.category"
+          v-model="queryParams.typeCode"
           class="!w-240px"
           clearable
           placeholder="请选择资源类别"
@@ -32,9 +32,9 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="类型" prop="difficulty">
+      <el-form-item label="难度" prop="difficultyCode">
         <el-select
-          v-model="queryParams.difficulty"
+          v-model="queryParams.difficultyCode"
           class="!w-240px"
           clearable
           placeholder="请选择类型"
@@ -84,8 +84,8 @@
             <div v-show="hoveredTaskId === task.id" class="task-actions">
               <span class="action-link edit-link" @click="handleEdit(task)">编辑</span>
               <span class="divider">|</span>
-              <span 
-                class="action-link delete-link" 
+              <span
+                class="action-link delete-link"
                 :class="{ disabled: task.status !== 'pending' }"
                 @click="handleDelete(task)"
               >删除</span>
@@ -242,10 +242,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { DICT_TYPE, getStrDictOptions } from '@/utils/dict'
 import { ElMessageBox, ElMessage } from 'element-plus'
+import { getTrainingTaskPage } from '@/api/AIGC/training/task'
 
 // 从系统字典获取资源类别选项
 const categoryOptions = computed(() => [
@@ -276,8 +277,8 @@ const classOptions = [
 const queryFormRef = ref()
 const queryParams = ref({
   name: '',
-  category: '',
-  difficulty: '',
+  typeCode: '',
+  difficultyCode: '',
   status: '',
 })
 
@@ -290,8 +291,8 @@ const list = [
     startTime: '2024-06-01 08:00',
     endTime: '2024-06-10 18:00',
     status: 'pending',
-    category: 'text',
-    difficulty: 'easy',
+    typeCode: 'text',
+    difficultyCode: 'easy',
     resourceName: '资源A',
     submissions: 10,
     reviewedCount: 5,
@@ -307,8 +308,8 @@ const list = [
     startTime: '2024-06-05 09:00',
     endTime: '2024-06-15 17:00',
     status: 'processing',
-    category: 'video',
-    difficulty: 'medium',
+    typeCode: 'video',
+    difficultyCode: 'medium',
     resourceName: '资源B',
     submissions: 8,
     reviewedCount: 8,
@@ -324,8 +325,8 @@ const list = [
     startTime: '2024-06-10 10:00',
     endTime: '2024-06-20 16:00',
     status: 'completed',
-    category: 'image',
-    difficulty: 'hard',
+    typeCode: 'image',
+    difficultyCode: 'hard',
     resourceName: '资源C',
     submissions: 0,
     reviewedCount: 20,
@@ -334,6 +335,9 @@ const list = [
     content: '这是实训任务三的详细描述内容'
   }
 ]
+
+// 添加API返回的数据列表
+const apiTaskList = ref([])
 
 const listLoading = ref(false)
 const dialogTitle = ref('任务详情')
@@ -357,11 +361,11 @@ const filteredList = computed(() => {
   if (queryParams.value.name) {
     result = result.filter(item => item.title.includes(queryParams.value.name))
   }
-  if (queryParams.value.category) {
-    result = result.filter(item => item.category === queryParams.value.category)
+  if (queryParams.value.typeCode) {
+    result = result.filter(item => item.typeCode === queryParams.value.typeCode)
   }
-  if (queryParams.value.difficulty) {
-    result = result.filter(item => item.difficulty === queryParams.value.difficulty)
+  if (queryParams.value.difficultyCode) {
+    result = result.filter(item => item.difficultyCode === queryParams.value.difficultyCode)
   }
   if (queryParams.value.status) {
     result = result.filter(item => item.status === queryParams.value.status)
@@ -378,7 +382,7 @@ function handleQuery() {
   currentPage.value = 1
 }
 function resetQuery() {
-  queryParams.value = { name: '', category: '', difficulty: '', status: '' }
+  queryParams.value = { name: '', typeCode: '', difficultyCode: '', status: '' }
   currentPage.value = 1
 }
 function handleCreate() {
@@ -391,8 +395,22 @@ function handleReview(task: any) {
     query: { id: task.id, title: task.title }
   })
 }
-function getList() {
-  // 模拟刷新
+async function getList() {
+  try {
+    listLoading.value = true
+    const res = await getTrainingTaskPage({
+      ...queryParams.value,
+      pageNo: currentPage.value,
+      pageSize: pageSize.value
+    })
+    // 将API返回的数据保存到apiTaskList中
+    apiTaskList.value = res.data?.list || []
+    console.log('API返回的任务列表：', apiTaskList.value)
+  } catch (error) {
+    console.error('获取任务列表失败：', error)
+  } finally {
+    listLoading.value = false
+  }
 }
 function handleFileChange() {
   // 文件上传模拟
@@ -451,7 +469,7 @@ function handleDelete(task: any) {
     ElMessage.warning('只能删除未开始的实训任务')
     return
   }
-  
+
   ElMessageBox.confirm(
     `确定要删除实训任务"${task.title}"吗？`,
     '删除确认',
@@ -477,7 +495,7 @@ function submitEditTask() {
     ElMessage.warning('请选择作答时间')
     return
   }
-  
+
   // 这里应该调用编辑API
   const taskIndex = list.findIndex(item => item.id === editTaskForm.value.id)
   if (taskIndex > -1) {
@@ -486,10 +504,15 @@ function submitEditTask() {
     list[taskIndex].endTime = editTaskForm.value.timeRange[1]
     list[taskIndex].content = editTaskForm.value.content
   }
-  
+
   ElMessage.success('编辑成功')
   editTaskVisible.value = false
 }
+
+// 在组件挂载时获取列表数据
+onMounted(() => {
+  getList()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -499,7 +522,7 @@ function submitEditTask() {
   border-radius: 4px;
   padding: 10px;
   min-height: 400px;
-  
+
   .task-item {
     display: flex;
     justify-content: space-between;
@@ -511,12 +534,12 @@ function submitEditTask() {
     box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
     transition: all 0.3s ease;
     cursor: pointer;
-    
+
     &:hover {
       box-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.1);
       transform: translateY(-2px);
     }
-    
+
     .task-main {
       flex: 1;
       min-width: 0;
@@ -537,58 +560,58 @@ function submitEditTask() {
         margin-top: 0;
       }
     }
-    
+
     .task-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 16px;
-      
+
       .task-title {
         margin: 0;
         font-size: 18px;
         color: #303133;
         flex: 1;
       }
-      
+
       .task-actions {
         display: flex;
         gap: 8px;
         transition: opacity 0.3s ease;
         align-items: center;
-        
+
         .action-link {
           cursor: pointer;
           font-size: 14px;
           transition: color 0.3s ease;
           user-select: none;
-          
+
           &.edit-link {
             color: #409eff;
-            
+
             &:hover {
               color: #337ecc;
             }
           }
-          
+
           &.delete-link {
             color: #f56c6c;
-            
+
             &:hover {
               color: #dd6161;
             }
-            
+
             &.disabled {
               color: #c0c4cc;
               cursor: not-allowed;
-              
+
               &:hover {
                 color: #c0c4cc;
               }
             }
           }
         }
-        
+
         .divider {
           color: #dcdfe6;
           font-size: 12px;
@@ -596,18 +619,18 @@ function submitEditTask() {
         }
       }
     }
-    
+
     .task-status-tags {
       display: flex;
       margin-bottom: 16px;
       flex-wrap: wrap;
-      
+
       .status-tag {
         display: flex;
         align-items: center;
         margin-right: 24px;
         margin-bottom: 8px;
-        
+
         .tag-label {
           margin-right: 8px;
           color: #606266;
@@ -615,41 +638,41 @@ function submitEditTask() {
         }
       }
     }
-    
+
     .task-info {
       display: flex;
       color: #909399;
       font-size: 14px;
       flex-wrap: wrap;
-      
+
       .task-classes {
         margin-right: 24px;
         margin-bottom: 8px;
-        
+
         i {
           margin-right: 4px;
         }
       }
-      
+
       .task-time {
         margin-right: 24px;
         margin-bottom: 8px;
-        
+
         i {
           margin-right: 4px;
         }
       }
-      
+
       .task-status {
         margin-bottom: 8px;
-        
+
         i {
           margin-right: 4px;
         }
       }
     }
   }
-  
+
   .empty-list {
     height: 200px;
     display: flex;
@@ -659,4 +682,4 @@ function submitEditTask() {
     font-size: 14px;
   }
 }
-</style> 
+</style>
