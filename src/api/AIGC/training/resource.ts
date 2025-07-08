@@ -20,6 +20,7 @@ export interface resourceVO {
   createTime?: Date
   updateBy?: string
   status?: number
+  resourceStepList?: any
 }
 
 // 更新AI实训资源 /ai/sln-resource/update PUT
