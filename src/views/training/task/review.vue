@@ -157,8 +157,8 @@ import { ElMessage } from 'element-plus'
 import { getSimpleDeptList } from "@/api/system/dept"
 import { handleTree } from "@/utils/tree"
 import { DICT_TYPE, getIntDictOptions } from "@/utils/dict"
-import { getTrainingScorePageApi } from '@/api/AIGC/training/scores'
-import {dateFormatter} from "@/utils/formatTime";
+import { getTrainingScorePageApi, exportTrainingScoreExcelApi } from '@/api/AIGC/training/scores'
+import { dateFormatter } from "@/utils/formatTime"
 
 const route = useRoute()
 const router = useRouter()
@@ -247,39 +247,66 @@ const handleSelectionChange = (val: any[]) => {
 }
 
 // 导出成绩
-const exportScores = () => {
-  const exportList = selectedRows.value.length > 0 ? selectedRows.value : list.value
-  const data = exportList.map(item => ({
-    学号: item.studentNo,
-    姓名: item.userName,
-    班级: item.className,
-    人工评分: item.userSocre ?? '',
-    AI评分: item.aiScore ?? '',
-    评语: item.content ?? ''
-  }))
-  exportToCsv('成绩导出.csv', data)
-  ElMessage.success('成绩已导出')
-}
+const exportScores = async () => {
+  try {
+    // 构建查询参数
+    const params = {
+      pageNo: queryParams.pageNo,
+      pageSize: queryParams.pageSize,
+      slnTaskId: queryParams.slnTaskId,
+      studentNo: queryParams.studentNo || undefined,
+      userName: queryParams.userName || undefined,
+      classId: queryParams.classId || undefined,
+      status: queryParams.status || undefined
+    }
+    
+    console.log('导出参数:', params)
 
-// 导出csv辅助函数
-const exportToCsv = (filename: string, rows: any[]) => {
-  if (!rows || !rows.length) return
-  const separator = ','
-  const keys = Object.keys(rows[0])
-  const csvContent = [
-    keys.join(separator),
-    ...rows.map(row => keys.map(k => `"${(row[k] ?? '').toString().replace(/"/g, '""')}"`).join(separator))
-  ].join('\n')
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  if (link.download !== undefined) {
-    const url = URL.createObjectURL(blob)
-    link.setAttribute('href', url)
-    link.setAttribute('download', filename)
-    link.style.visibility = 'hidden'
+    const res = await exportTrainingScoreExcelApi(params, {
+      responseType: 'blob',
+      headers: {
+        'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }
+    })
+    
+    console.log('导出响应类型:', res?.type)
+
+    // 检查响应是否为空
+    if (!res) {
+      ElMessage.error('导出失败：响应为空')
+      return
+    }
+
+    // 直接使用响应的blob
+    const fileName = `实训任务成绩-${new Date().getTime()}.xlsx`
+    const url = window.URL.createObjectURL(res)
+    const link = document.createElement('a')
+    link.style.display = 'none'
+    link.href = url
+    link.setAttribute('download', fileName)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+    
+    ElMessage.success('导出成功')
+  } catch (error: any) {
+    console.error('导出错误详情:', error)
+    if (error.response) {
+      // 如果是响应错误，尝试读取错误信息
+      const reader = new FileReader()
+      reader.onload = () => {
+        try {
+          const result = JSON.parse(reader.result as string)
+          ElMessage.error(result.msg || '导出失败')
+        } catch (e) {
+          ElMessage.error('导出失败，请检查参数是否正确')
+        }
+      }
+      reader.readAsText(error.response.data)
+    } else {
+      ElMessage.error(error?.message || '导出失败，请查看控制台了解详情')
+    }
   }
 }
 
