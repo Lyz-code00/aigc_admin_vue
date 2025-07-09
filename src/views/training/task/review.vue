@@ -45,7 +45,7 @@
             :props="{
               value: 'id',
               label: 'name',
-              children: 'children',
+              children: 'children'
             }"
           />
         </el-form-item>
@@ -112,12 +112,12 @@
 
           <el-table-column align="center" label="AI评分" width="100">
             <template #default="scope">
-              <span >{{ scope.row.aiScore? scope.row.aiScore : '-'  }}</span>
+              <span>{{ scope.row.aiScore ? scope.row.aiScore : '-' }}</span>
             </template>
           </el-table-column>
           <el-table-column align="center" label="人工评分" width="100">
             <template #default="scope">
-              <span >{{ scope.row.userSocre? scope.row.userSocre : '-' }}</span>
+              <span>{{ scope.row.userSocre ? scope.row.userSocre : '-' }}</span>
             </template>
           </el-table-column>
           <el-table-column align="center" label="状态" width="120" prop="status">
@@ -127,11 +127,7 @@
           </el-table-column>
           <el-table-column align="center" label="操作" width="120">
             <template #default="scope">
-              <el-button
-                type="primary"
-                size="small"
-                @click="goToGrading(scope.row)"
-              >
+              <el-button type="primary" size="small" @click="goToGrading(scope.row)">
                 {{ scope.row.status === 1 ? '查看' : '评分' }}
               </el-button>
             </template>
@@ -154,11 +150,11 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Document } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { getSimpleDeptList } from "@/api/system/dept"
-import { handleTree } from "@/utils/tree"
-import { DICT_TYPE, getIntDictOptions } from "@/utils/dict"
+import { getSimpleDeptList } from '@/api/system/dept'
+import { handleTree } from '@/utils/tree'
+import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { getTrainingScorePageApi, exportTrainingScoreExcelApi } from '@/api/AIGC/training/scores'
-import { dateFormatter } from "@/utils/formatTime"
+import { dateFormatter } from '@/utils/formatTime'
 
 const route = useRoute()
 const router = useRouter()
@@ -198,7 +194,6 @@ const getList = async () => {
     const res = await getTrainingScorePageApi(queryParams)
     list.value = res.list
     total.value = res.total
-    console.log(list,'这是列表信息')
   } catch (error) {
     ElMessage.error('获取数据失败')
   } finally {
@@ -249,71 +244,35 @@ const handleSelectionChange = (val: any[]) => {
 // 导出成绩
 const exportScores = async () => {
   try {
-    // 构建查询参数
-    const params = {
-      pageNo: queryParams.pageNo,
-      pageSize: queryParams.pageSize,
-      slnTaskId: queryParams.slnTaskId,
-      studentNo: queryParams.studentNo || undefined,
-      userName: queryParams.userName || undefined,
-      classId: queryParams.classId || undefined,
-      status: queryParams.status || undefined
-    }
-    
-    console.log('导出参数:', params)
-
-    const res = await exportTrainingScoreExcelApi(params, {
-      responseType: 'blob',
-      headers: {
-        'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      }
-    })
-    
-    console.log('导出响应类型:', res?.type)
-
-    // 检查响应是否为空
+    const res = await exportTrainingScoreExcelApi(queryParams)
     if (!res) {
       ElMessage.error('导出失败：响应为空')
       return
     }
 
-    // 直接使用响应的blob
+    // 创建下载链接并触发下载
     const fileName = `实训任务成绩-${new Date().getTime()}.xlsx`
-    const url = window.URL.createObjectURL(res)
+    const blob = new Blob([res], { type: 'application/vnd.ms-excel' })
+    const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
-    link.style.display = 'none'
     link.href = url
     link.setAttribute('download', fileName)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
-    
+
     ElMessage.success('导出成功')
   } catch (error: any) {
-    console.error('导出错误详情:', error)
-    if (error.response) {
-      // 如果是响应错误，尝试读取错误信息
-      const reader = new FileReader()
-      reader.onload = () => {
-        try {
-          const result = JSON.parse(reader.result as string)
-          ElMessage.error(result.msg || '导出失败')
-        } catch (e) {
-          ElMessage.error('导出失败，请检查参数是否正确')
-        }
-      }
-      reader.readAsText(error.response.data)
-    } else {
-      ElMessage.error(error?.message || '导出失败，请查看控制台了解详情')
-    }
+    console.error('导出错误:', error)
+    ElMessage.error('导出失败')
   }
 }
 
 // 获取文件名
 const getFileName = (url: string) => {
   if (!url) return ''
-  return url.substring(url.lastIndexOf('/') + 1);
+  return url.substring(url.lastIndexOf('/') + 1)
 }
 
 // 处理下载

@@ -57,10 +57,9 @@ export function getTrainingScoreDetailApi(id: number) {
 
 // 导出AI实训任务 用户分数记录Excel
 export function exportTrainingScoreExcelApi(params: any) {
-  return request.get({
+  return request.download({
     url: '/ai/sln-task-record/export-excel',
-    params,
-    responseType: 'blob'
+    params
   })
 }
 
