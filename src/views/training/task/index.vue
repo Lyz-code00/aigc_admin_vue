@@ -165,17 +165,7 @@
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
-          format="yyyy-MM-dd HH:mm"
-          value-format="yyyy-MM-dd HH:mm:ss"
           style="width: 100%"
-        />
-      </el-form-item>
-      <el-form-item label="任务详情" prop="content">
-        <el-input
-          v-model="editTaskForm.content"
-          type="textarea"
-          :rows="4"
-          placeholder="请输入任务详情"
         />
       </el-form-item>
     </el-form>
@@ -191,7 +181,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { DICT_TYPE, getIntDictOptions, getStrDictOptions } from '@/utils/dict'
 import { ElMessageBox, ElMessage } from 'element-plus'
-import {getTrainingTaskPageApi, TrainingTaskVO, deleteTrainingTaskApi} from '@/api/AIGC/training/task'
+import {getTrainingTaskPageApi, TrainingTaskVO, deleteTrainingTaskApi, updateTrainingTaskApi} from '@/api/AIGC/training/task'
 import {formatDate} from "@/utils/formatTime";
 
 const queryFormRef = ref()
@@ -224,10 +214,11 @@ function resetQuery() {
   getList()
 }
 function handleReview(task: any) {
+  console.log(task,'这是跳转信息')
   // 跳转到批阅页面，并传递任务ID
   router.push({
     path: '/training/task/review',
-    query: { id: task.id, title: task.title }
+    query: { id: task.id, name: task.name }
   })
 }
 async function getList() {
@@ -247,9 +238,6 @@ async function getList() {
     listLoading.value = false
   }
 }
-function handleFileChange() {
-  // 文件上传模拟
-}
 function handlePageChange(page: number) {
   currentPage.value = page
   getList()
@@ -264,7 +252,6 @@ const editTaskForm = ref({
   title: '',
   classes: '',
   timeRange: [] as string[],
-  content: ''
 })
 
 function resetForm() {
@@ -273,7 +260,6 @@ function resetForm() {
     title: '',
     classes: '',
     timeRange: [],
-    content: ''
   }
   editFormRef.value?.resetFields()
 }
@@ -289,7 +275,6 @@ function handleEdit(task: any) {
     title: task.name,
     classes: task.className,
     timeRange: task.startTime && task.endTime ? [task.startTime, task.endTime] : [],
-    content: task.content || ''
   }
   dialogVisible.value = true
 }
@@ -321,23 +306,33 @@ function handleDelete(task: any) {
     })
 }
 
-function submitEditTask() {
+async function submitEditTask() {
   if (!editTaskForm.value.timeRange || editTaskForm.value.timeRange.length !== 2) {
     ElMessage.warning('请选择作答时间')
     return
   }
 
-  // 这里应该调用编辑API
-  const taskIndex = list.value.findIndex((item) => item.id === editTaskForm.value.id)
-  if (taskIndex > -1) {
-    list.value[taskIndex].name = editTaskForm.value.title
-    list.value[taskIndex].startTime = new Date(editTaskForm.value.timeRange[0]).getTime()
-    list.value[taskIndex].endTime = new Date(editTaskForm.value.timeRange[1]).getTime()
-    list.value[taskIndex].content = editTaskForm.value.content
-  }
+  try {
+    // 准备更新的数据
+    const updateData = {
+      id: editTaskForm.value.id,
+      name: editTaskForm.value.title,
+      startTime: new Date(editTaskForm.value.timeRange[0]).getTime(),
+      endTime: new Date(editTaskForm.value.timeRange[1]).getTime()
+    }
 
-  ElMessage.success('编辑成功')
-  dialogVisible.value = false
+    // 调用更新API
+    await updateTrainingTaskApi(updateData)
+
+    ElMessage.success('编辑成功')
+    dialogVisible.value = false
+
+    // 刷新列表数据
+    getList()
+  } catch (error) {
+    console.error('更新失败：', error)
+    ElMessage.error('更新失败')
+  }
 }
 
 // 在组件挂载时获取列表数据

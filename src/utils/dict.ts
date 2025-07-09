@@ -251,4 +251,5 @@ export enum DICT_TYPE {
   TRAINING_GENERATION_STATUS = 'Generation_Status', // 实训生成情况状态
   TRAINING_TASK_DIFFICULTY = 'Training_Task_Difficulty', // 实训任务难度
   TRAINING_TASK_STATUS = 'tra_Task_Status',  // 实训任务进行状态
+  TRAINING_TASK_EXAMINE_STATUS = 'tra_Task_Examine_Status', // 实训任务批阅状态
 }
