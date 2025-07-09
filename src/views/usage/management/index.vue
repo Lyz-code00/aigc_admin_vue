@@ -170,7 +170,7 @@
       <el-descriptions-item label="状态">
         <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="detailData.status" />
       </el-descriptions-item>
-      <el-descriptions-item label="最后使用时间">{{ detailData.lastTime }}</el-descriptions-item>
+      <el-descriptions-item label="最后使用时间">{{ formatDate(detailData.lastTime) }}</el-descriptions-item>
     </el-descriptions>
 
     <el-divider content-position="center">使用量详情</el-divider>
@@ -293,7 +293,7 @@
 
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
-import { dateFormatter } from '@/utils/formatTime'
+import {dateFormatter, formatDate} from '@/utils/formatTime'
 import {
   getManagementDetailApi,
   getManagementPageApi,
@@ -393,7 +393,7 @@ const resetQuery = () => {
 const handleDetail = async (id: number) => {
   try {
     const res = await getManagementDetailApi(id)
-    detailData.value = res.data
+    detailData.value = res
     detailVisible.value = true
   } catch (error) {
     message.error('获取详情失败：' + error.message)
