@@ -74,18 +74,18 @@
           :inline="true"
           label-width="80px"
         >
-          <el-form-item label="学生姓名" prop="name">
+          <el-form-item label="学生姓名" prop="nickname">
             <el-input
-              v-model="studentQueryParams.name"
+              v-model="studentQueryParams.nickname"
               placeholder="请输入学生姓名"
               clearable
               @keyup.enter="handleStudentQuery"
               class="!w-200px"
             />
           </el-form-item>
-          <el-form-item label="学号" prop="studentNo">
+          <el-form-item label="学号" prop="username">
             <el-input
-              v-model="studentQueryParams.studentNo"
+              v-model="studentQueryParams.username"
               placeholder="请输入学号"
               clearable
               @keyup.enter="handleStudentQuery"
@@ -158,10 +158,10 @@
           row-key="id"
         >
           <el-table-column type="index" label="序号" width="60" />
-          <el-table-column prop="studentNo" label="学号" width="120" />
-          <el-table-column prop="name" label="姓名" />
-      
-          <el-table-column prop="phone" label="班级" />
+          <el-table-column prop="username" label="学号" width="120" />
+          <el-table-column prop="nickname" label="姓名" />
+
+          <el-table-column prop="deptName" label="班级" />
           <el-table-column prop="email" label="邮箱" />
           <el-table-column prop="status" label="状态" width="80">
             <template #default="scope">
@@ -248,8 +248,8 @@ const studentTotal = ref(0) // 学生列表的总页数
 const studentQueryParams = reactive({
   pageNo: 1,
   pageSize: 10,
-  name: undefined,
-  studentNo: undefined,
+  nickname: undefined,
+  username: undefined,
   status: undefined,
   classId: undefined
 })
@@ -287,7 +287,7 @@ const handleClassSelect = (data: any) => {
 /** 查询学生列表 */
 const getStudentList = async () => {
   if (!selectedClassId.value) return
-  
+
   studentLoading.value = true
   try {
     const params = {
@@ -313,8 +313,8 @@ const handleStudentQuery = () => {
 /** 学生重置按钮操作 */
 const resetStudentQuery = () => {
   studentQueryParams.pageNo = 1
-  studentQueryParams.name = undefined
-  studentQueryParams.studentNo = undefined
+  studentQueryParams.nickname = undefined
+  studentQueryParams.username = undefined
   studentQueryParams.status = undefined
   studentQueryFormRef.value?.resetFields()
   getStudentList()

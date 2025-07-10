@@ -188,23 +188,6 @@ const formRules = reactive<FormRules>({
   deptId: [
     { required: true, message: '所属班级不能为空', trigger: 'blur' }
   ],
-  password: [
-    { required: true, message: '密码不能为空', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度必须介于 6 和 20 之间', trigger: 'blur' }
-  ],
-  confirmPassword: [
-    { required: true, message: '确认密码不能为空', trigger: 'blur' },
-    {
-      validator: (rule: any, value: any, callback: any) => {
-        if (value !== formData.value.password) {
-          callback(new Error('两次输入的密码不一致'))
-        } else {
-          callback()
-        }
-      },
-      trigger: 'blur'
-    }
-  ],
   status: [
     { required: true, message: '状态不能为空', trigger: 'blur' }
   ]
@@ -218,6 +201,18 @@ const open = async (type: string, id?: number, classId?: number) => {
   dialogVisible.value = true
   dialogTitle.value = type === 'create' ? '新增学生' : '修改学生'
   formType.value = type
+  
+  // 重置表单前先重置验证规则
+  if (type === 'update') {
+    // 编辑时移除密码验证
+    if (formRules.password) {
+      delete formRules.password
+    }
+    if (formRules.confirmPassword) {
+      delete formRules.confirmPassword
+    }
+  }
+  
   resetForm()
   
   // 设置默认班级
@@ -243,12 +238,8 @@ const open = async (type: string, id?: number, classId?: number) => {
   // 获取班级列表
   await getClassOptions()
   
-  // 动态设置表单验证规则
-  if (type === 'update') {
-    // 编辑时不需要密码验证
-    delete formRules.password
-    delete formRules.confirmPassword
-  } else {
+  // 设置表单验证规则
+  if (type === 'create') {
     // 新增时需要密码验证
     formRules.password = [
       { required: true, message: '密码不能为空', trigger: 'blur' },
@@ -302,14 +293,15 @@ const submitForm = async () => {
 
 /** 重置表单 */
 const resetForm = () => {
+  // 重置表单数据
   formData.value = {
-    id: undefined as number | undefined,
+    id: undefined,
     username: '',
     nickname: '',
     mobile: '',
     email: '',
-    deptId: undefined as number | undefined,
-    postIds: [] as string[],
+    deptId: undefined,
+    postIds: [],
     sex: 1,
     avatar: '',
     loginIp: '',
@@ -320,7 +312,12 @@ const resetForm = () => {
     createTime: new Date(),
     remark: ''
   }
-  formRef.value?.resetFields()
+  
+  // 重置表单字段
+  if (formRef.value) {
+    formRef.value.clearValidate()
+    formRef.value.resetFields()
+  }
 }
 
 /** 获取班级选项 */
