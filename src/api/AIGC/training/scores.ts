@@ -39,7 +39,7 @@ export function createTrainingScoreApi(data: TrainingScoreVO) {
   })
 }
 
-// 获得AI实训任务 用户分数记录分页
+// 获得AI实训任务 用户分数记录分页-获取任务下的回答列表
 export function getTrainingScorePageApi(params: any) {
   return request.get({
     url: '/ai/sln-task-record/page',
@@ -47,15 +47,7 @@ export function getTrainingScorePageApi(params: any) {
   })
 }
 
-// 获得AI实训任务 用户分数记录详情
-export function getTrainingScoreDetailApi(id: number) {
-  return request.get({
-    url: '/ai/sln-task-record/get',
-    params: { id }
-  })
-}
-
-// 导出AI实训任务 用户分数记录Excel
+// 导出AI实训任务 用户分数记录Excel-导出成绩
 export function exportTrainingScoreExcelApi(params: any) {
   return request.download({
     url: '/ai/sln-task-record/export-excel',
@@ -76,5 +68,33 @@ export function deleteTrainingScoreListApi(ids: number[]) {
   return request.delete({
     url: '/ai/sln-task-record/delete-list',
     data: { ids }
+  })
+}
+
+
+/**
+ * 任务审批-评分相关接口
+ * */
+// 获取实训任务学生答题信息 /ai/sln-task-record/getStudentTask get
+export function getStudentTaskApi(params: any) {
+  return request.get({
+    url: '/ai/sln-task-record/getStudentTask',
+    params
+  })
+}
+
+// 获取实训任务 学生分数记录 /ai/sln-task-record/get get
+export function getStudentScoreApi(params: any) {
+  return request.get({
+    url: '/ai/sln-task-record/get',
+    params
+  })
+}
+
+//  更新实训任务 学生分数记录 /ai/sln-task-record/update put
+export function updateStudentScoreApi(data: any) {
+  return request.put({
+    url: '/ai/sln-task-record/update',
+    data
   })
 }

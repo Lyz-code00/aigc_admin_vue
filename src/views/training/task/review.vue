@@ -117,7 +117,7 @@
           </el-table-column>
           <el-table-column align="center" label="人工评分" width="100">
             <template #default="scope">
-              <span>{{ scope.row.userSocre ? scope.row.userSocre : '-' }}</span>
+              <span>{{ scope.row.userScore ? scope.row.userScore : '-' }}</span>
             </template>
           </el-table-column>
           <el-table-column align="center" label="状态" width="120" prop="status">
@@ -227,9 +227,7 @@ const goToGrading = (row: any) => {
   router.push({
     path: '/training/task/grading',
     query: {
-      taskId: taskId.value,
-      taskTitle: taskTitle.value,
-      studentNo: row.id
+     id: row.id,
     }
   })
 }
