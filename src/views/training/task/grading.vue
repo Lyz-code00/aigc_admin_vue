@@ -2,7 +2,7 @@
   <div class="app-container">
     <div class="page-header">
       <div class="header-title">
-        <el-page-header @back="goBack" :content="`${taskTitle} - ${studentName}的作业`" />
+        <el-page-header @back="goBack" :content="`${taskTitle} - ${formData.userName}的作业`" />
       </div>
 
       <div class="header-actions">
@@ -42,27 +42,12 @@
                   <div class="card-header">
                     <span class="text-large font-600 mr-3">{{ resource.name }}</span>
                     <div class="meta-info">
-                      <el-tag type="primary">
-                        {{
-                          resource.typeCode === 'text'
-                            ? '文本'
-                            : resource.typeCode === 'video'
-                              ? '视频'
-                              : '图片'
-                        }}
-                      </el-tag>
-                      <el-tag type="warning">
-                        难度:
-                        {{
-                          resource.difficultyCode === 'easy'
-                            ? '简单'
-                            : resource.difficultyCode === 'medium'
-                              ? '中等'
-                              : '困难'
-                        }}
-                      </el-tag>
+                      <span class="text-[#717c8e] mr-2">类型：</span>
+                      <dict-tag :type="DICT_TYPE.TRAINING_RESOURCE_CATEGORY" :value="resource.typeCode" />
+                      <span class="text-[#717c8e] mr-2 ml-3">难度：</span>
+                      <dict-tag :type="DICT_TYPE.TRAINING_TASK_DIFFICULTY" :value="resource.difficultyCode" />
                       <span class="create-time"
-                        >创建时间: {{ new Date(resource.createTime).toLocaleString() }}</span
+                        >创建时间: {{ formatDate(resource.createTime, 'YYYY-MM-DD HH:mm:ss') }}</span
                       >
                     </div>
                   </div>
@@ -72,20 +57,20 @@
                   <el-divider content-position="left">操作步骤</el-divider>
                   <div class="steps-container">
                     <el-card
-                      v-for="step in resource.resourceStepList"
+                      v-for="(step, index) in resource.resourceStepList"
                       :key="step.id"
                       class="step-card"
                     >
                       <div class="step-header">
-                        <span class="step-number">步骤 {{ step.id }}</span>
+                        <span class="step-number">步骤 {{ index + 1 }}</span>
                         <h3 class="step-title">{{ step.name }}</h3>
                       </div>
                       <div class="step-content" v-html="step.describeContent"></div>
-                      <div v-if="step.promptWords" class="student-action">
-                        <b>提示词：</b>{{ step.promptWords }}
-                      </div>
+                     <!-- <div v-if="step.promptWords" class="student-action">
+                        <b>学生操作记录：</b>{{ step.promptWords }}
+                      </div>-->
                       <div v-if="step.answer" class="student-answer">
-                        <b>答案：</b>{{ step.answer }}
+                        <b>学生回答：</b><span v-html="step.answer"></span>
                       </div>
                     </el-card>
                   </div>
@@ -119,19 +104,19 @@
           <div class="student-info">
             <div class="info-item">
               <span class="label">学号:</span>
-              <span class="value">{{ studentId }}</span>
+              <span class="value">{{ formData.studentNo }}</span>
             </div>
             <div class="info-item">
               <span class="label">姓名:</span>
-              <span class="value">{{ studentName }}</span>
+              <span class="value">{{ formData.userName }}</span>
             </div>
             <div class="info-item">
               <span class="label">提交时间:</span>
-              <span class="value">{{ submissionTime }}</span>
+              <span class="value">{{ formatDate(formData.submitTime, 'YYYY-MM-DD HH:mm:ss') }}</span>
             </div>
             <div class="info-item">
               <span class="label">AI评分:</span>
-              <span class="value">{{ aiScore }}</span>
+              <span class="value">{{ formData.aiScore }}</span>
             </div>
           </div>
 
@@ -139,7 +124,7 @@
             <div class="score-label">分数</div>
             <div class="score-controls">
               <el-input-number
-                v-model="score"
+                v-model="formData.userScore"
                 :min="0"
                 :max="100"
                 :step="1"
@@ -152,7 +137,7 @@
 
           <div class="comment-input">
             <div class="comment-label">评语</div>
-            <el-input type="textarea" :rows="6" placeholder="请输入批阅评语" v-model="comment" />
+            <el-input type="textarea" :rows="6" placeholder="请输入批阅评语" v-model="formData.comment" />
 
             <div class="quick-comments">
               <div class="quick-comments-label">推荐评语：</div>
@@ -183,11 +168,15 @@
             </div>
             <div class="info-item">
               <span class="label">难度</span>
-              <span class="value">{{ resource.difficultyCode }}</span>
+              <span class="value">
+                <dict-tag :type="DICT_TYPE.TRAINING_TASK_DIFFICULTY" :value="resource.difficultyCode" />
+              </span>
             </div>
             <div class="info-item">
               <span class="label">类别</span>
-              <span class="value">{{ resource.typeCode }}</span>
+              <span class="value">
+                <dict-tag :type="DICT_TYPE.TRAINING_RESOURCE_CATEGORY" :value="resource.typeCode" />
+              </span>
             </div>
             <div class="info-item">
               <span class="label">评分标准</span>
@@ -205,6 +194,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {getStudentTaskApi, getStudentScoreApi, updateStudentScoreApi} from '@/api/AIGC/training/scores'
+import { DICT_TYPE } from '@/utils/dict'
+import { formatDate } from '@/utils/formatTime'
 
 const route = useRoute()
 const router = useRouter()
@@ -221,8 +212,9 @@ const resource = ref({
   difficultyCode: '',
   resourceId: 0,
   resourceName: '',
-  createTime: '',
-  resourceStepList: []
+  createTime: null,
+  resourceStepList: [],
+  nextId: null as number | null // 添加nextId属性
 })
 
 // 返回上一页
@@ -238,16 +230,13 @@ const getResourceDetail = async () => {
       getStudentTaskApi({ id: resourceId.value }),
       getStudentScoreApi({ id: resourceId.value })
     ])
+    console.log(taskRes, scoreRes,'这是返回的数据')
 
     // 处理任务数据
-    resource.value = taskRes.data
+    resource.value = taskRes
 
     // 处理学生成绩数据
-    studentName.value = scoreRes.data.userName
-    studentId.value = scoreRes.data.studentNo
-    submissionTime.value = new Date(scoreRes.data.submitTime).toLocaleString()
-    aiScore.value = scoreRes.data.aiScore
-    score.value = scoreRes.data.userScore || 0
+    formData.value = scoreRes
     canPreview.value = true
   } catch (error) {
     console.error('加载数据失败:', error)
@@ -264,18 +253,20 @@ onMounted(() => {
 
 const taskId = computed(() => route.query.taskId?.toString() || '')
 const taskTitle = computed(() => resource.value.name || '')
-const studentId = ref('')
-const studentName = ref('')
-const submissionTime = ref('')
-const aiScore = ref(0)
-const score = ref(0)
-const comment = ref('')
-const documentName = ref('')
-const documentType = ref('')
-const documentSize = ref('')
+
+// 整合右侧参数到一个对象中
+const formData = ref({
+  userName: '',
+  studentNo: '',
+  submitTime: '',
+  aiScore: 0,
+  userScore: 0,
+  comment: ''
+})
+
 const saving = ref(false)
 const canPreview = ref(true)
-const hasNext = ref(false)
+const hasNext = computed(() => resource.value.nextId !== null)
 
 // 推荐评语
 const quickComments = ref([
@@ -292,7 +283,7 @@ const quickComments = ref([
 ])
 
 async function handleSave() {
-  if (score.value < 0 || score.value > 100) {
+  if (formData.value.userScore < 0 || formData.value.userScore > 100) {
     ElMessage.error('请输入0-100之间的分数')
     return
   }
@@ -300,8 +291,8 @@ async function handleSave() {
   try {
     await updateStudentScoreApi({
       id: resourceId.value,
-      userScore: score.value,
-      comment: comment.value
+      userScore: formData.value.userScore,
+      comment: formData.value.comment
     })
     ElMessage.success('评分保存成功')
   } catch (error) {
@@ -313,8 +304,18 @@ async function handleSave() {
 }
 
 function goToNext() {
-  // TODO: 实现下一份功能
-  ElMessage.info('功能开发中')
+  if (resource.value.nextId) {
+    // 打开新页面，将nextId作为查询参数传递
+    router.push({
+      path: '/training/task/grading',
+      query: {
+        id: resource.value.nextId.toString(),
+        taskId: taskId.value
+      }
+    })
+  } else {
+    ElMessage.info('已经是最后一份了')
+  }
 }
 
 function handleCommand(command: string) {
@@ -326,10 +327,10 @@ function handleCommand(command: string) {
 }
 
 function addQuickComment(quickCommentText: string) {
-  if (comment.value) {
-    comment.value += '\n' + quickCommentText
+  if (formData.value.comment) {
+    formData.value.comment += '\n' + quickCommentText
   } else {
-    comment.value = quickCommentText
+    formData.value.comment = quickCommentText
   }
 }
 </script>
@@ -369,6 +370,26 @@ function addQuickComment(quickCommentText: string) {
         font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
         line-height: 1.6;
         color: #333;
+
+        .content-section {
+          background-color: var(--el-fill-color-light);
+          padding: 16px 20px;
+          border-radius: 4px;
+          margin: 12px 0;
+          line-height: 1.6;
+          color: var(--el-text-color-regular);
+          border: 1px solid var(--el-border-color-lighter);
+
+          :deep(img) {
+            max-width: 100%;
+            height: auto;
+            margin: 8px 0;
+          }
+
+          :deep(p) {
+            margin: 8px 0;
+          }
+        }
 
         .report-title {
           font-size: 24px;

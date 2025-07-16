@@ -127,8 +127,12 @@
           </el-table-column>
           <el-table-column align="center" label="操作" width="120">
             <template #default="scope">
-              <el-button type="primary" size="small" @click="goToGrading(scope.row)">
-                {{ scope.row.status === 1 ? '查看' : '评分' }}
+              <el-button
+                type="primary"
+                size="small"
+                @click="handleGradingClick(scope.row)"
+              >
+                评分
               </el-button>
             </template>
           </el-table-column>
@@ -281,6 +285,15 @@ const handleDownload = (url: string) => {
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
+}
+
+// 在 script setup 中添加处理函数
+const handleGradingClick = (row: any) => {
+  if (row.status === 0) {
+    ElMessage.warning('学生未提交报告')
+    return
+  }
+  goToGrading(row)
 }
 
 defineExpose({ exportScores })
