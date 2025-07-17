@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="isEdit ? '编辑案例' : '文件上传创建案例'" width="600px">
+  <Dialog v-model="dialogVisible" :title="isEdit ? '编辑本地文件案例' : '文件上传创建案例'" width="600px">
     <el-form
       ref="formRef"
       :model="formData"
@@ -137,4 +137,4 @@ defineExpose({ open, openEdit }) // 提供 open 和 openEdit 方法，用于打�
 
 // 定义事件
 const emit = defineEmits(['success'])
-</script> 
+</script>
