@@ -18,7 +18,7 @@
         />
       </el-form-item>
       <el-form-item label="类别" prop="category">
-        <el-select v-model="queryParams.category" placeholder="选择类别" clearable class="!w-240px">
+        <el-select v-model="queryParams.categoryCode" placeholder="选择类别" clearable class="!w-240px">
           <el-option
             v-for="category in categories"
             :key="category.value"
@@ -27,11 +27,11 @@
           />
         </el-select>
       </el-form-item>
-  
+
       <el-form-item label="类型" prop="type">
         <el-select v-model="queryParams.type" placeholder="选择类型" clearable class="!w-240px">
-          <el-option label="本地文件" value="file" />
-          <el-option label="在线文档" value="online" />
+          <el-option label="本地文件" :value="1" />
+          <el-option label="在线文档" :value="2" />
         </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status">
@@ -44,7 +44,7 @@
           />
         </el-select>
       </el-form-item>
-     
+
       <el-form-item>
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-10px" /> 重置</el-button>
@@ -66,31 +66,31 @@
     <el-table v-loading="loading" :data="list" :stripe="true" :show-overflow-tooltip="true">
       <el-table-column label="序号" align="center" type="index" width="60" />
       <el-table-column label="标题" align="center" prop="title" min-width="200" />
-      <el-table-column label="类别" align="center" prop="category" width="120">
+      <el-table-column label="类别" align="center" prop="categoryCode" width="120">
         <template #default="scope">
-          {{ getCategoryLabel(scope.row.category) }}
+          {{ getCategoryLabel(scope.row.categoryCode) }}
         </template>
       </el-table-column>
       <el-table-column label="类型" align="center" prop="type" width="100">
         <template #default="scope">
-          <el-tag :type="scope.row.type === 'file' ? 'warning' : 'success'" size="small">
-            {{ scope.row.type === 'file' ? '本地文件' : '在线文档' }}
+          <el-tag :type="scope.row.type === '1' ? 'warning' : 'success'" size="small">
+            {{ scope.row.type === '1' ? '本地文件' : '在线文档' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="标签" align="center" prop="tags" width="150">
+      <el-table-column label="标签" align="center" prop="label" width="150">
         <template #default="scope">
           <el-tag
-            v-for="tag in scope.row.tags?.split(',')"
-            :key="tag"
+            v-for="label in scope.row.labelArray"
+            :key="label"
             size="small"
             class="mr-1"
           >
-            {{ tag }}
+            {{ label }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="上传人" align="center" prop="creatorName" width="120" />
+      <el-table-column label="上传人" align="center" prop="createBy" width="120" />
       <el-table-column
         label="上传时间"
         align="center"
@@ -163,6 +163,9 @@ import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import CaseFileUploadDialog from './components/CaseFileUploadDialog.vue'
 import CaseViewDialog from './components/CaseViewDialog.vue'
+import * as CaseApi from '@/api/AIGC/case/caseManagement'
+import type { CaseBaseVO, CaseBasePageReqVO } from '@/api/AIGC/case/caseManagement'
+import Pagination from '@/components/Pagination/index.vue'
 
 defineOptions({ name: 'CaseIndex' })
 
@@ -171,7 +174,7 @@ const { t } = useI18n() // 国际化
 const { push } = useRouter() // 路由
 
 const loading = ref(false) // 列表的加载中
-const list = ref<any[]>([]) // 列表的数据
+const list = ref<CaseBaseVO[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
 const categories = ref<any[]>([
   { value: 'ai-writing', label: 'AI写作' },
@@ -182,123 +185,36 @@ const categories = ref<any[]>([
   { value: 'ai-analysis', label: 'AI分析' }
 ]) // 类别列表
 
-// 模拟数据
-const mockData = [
-  {
-    id: 1,
-    title: 'ChatGPT写作助手使用指南',
-    category: 'ai-writing',
-    tags: 'ChatGPT,写作,教程',
-    type: 'file', // 本地文件
-    status: 1,
-    creatorName: '张三',
-    createTime: '2024-01-15 10:30:00',
-    content: '这是一个关于如何使用ChatGPT进行高效写作的详细指南...',
-    fileUrl: 'https://example.com/files/chatgpt-guide.pdf'
-  },
-  {
-    id: 2,
-    title: 'Midjourney AI绘画实战案例',
-    category: 'ai-image',
-    tags: 'Midjourney,绘画,创意',
-    type: 'online', // 在线文档
-    status: 1,
-    creatorName: '李四',
-    createTime: '2024-01-14 14:20:00',
-    content: '# Midjourney AI绘画实战案例\n\n通过实际案例展示如何使用Midjourney创作精美的AI绘画作品...\n\n## 基础操作\n\n1. 注册账号\n2. 学习提示词\n3. 开始创作',
-    fileUrl: ''
-  },
-  {
-    id: 3,
-    title: 'Python自动化脚本开发',
-    category: 'ai-code',
-    tags: 'Python,自动化,脚本',
-    type: 'file', // 本地文件
-    status: 0,
-    creatorName: '王五',
-    createTime: '2024-01-13 09:15:00',
-    content: '介绍如何使用Python开发各种自动化脚本来提高工作效率...',
-    fileUrl: 'https://example.com/files/python-automation.docx'
-  },
-  {
-    id: 4,
-    title: 'AI数据分析最佳实践',
-    category: 'ai-analysis',
-    tags: 'AI,数据分析,机器学习',
-    type: 'online', // 在线文档
-    status: 1,
-    creatorName: '赵六',
-    createTime: '2024-01-12 16:45:00',
-    content: '# AI数据分析最佳实践\n\n深入探讨AI在数据分析领域的应用和最佳实践方法...\n\n## 核心技术\n\n- 机器学习算法\n- 数据预处理\n- 特征工程',
-    fileUrl: ''
-  },
-  {
-    id: 5,
-    title: 'AI音频处理技术详解',
-    category: 'ai-audio',
-    tags: 'AI,音频,处理技术',
-    type: 'file', // 本地文件
-    status: 1,
-    creatorName: '孙七',
-    createTime: '2024-01-11 11:30:00',
-    content: '全面介绍AI音频处理技术的原理、应用和实现方法...',
-    fileUrl: 'https://example.com/files/ai-audio-tech.pdf'
-  }
-]
-const queryParams = reactive({
+const queryParams = reactive<CaseBasePageReqVO>({
   pageNo: 1,
   pageSize: 10,
   title: '',
-  category: '',
-  tags: '',
+  categoryCode: '',
   type: '',
-  status: undefined,
-  createTime: []
+  status: undefined
 })
 const queryFormRef = ref() // 搜索的表单
 const fileUploadRef = ref() // 文件上传弹窗
 const viewRef = ref() // 查看弹窗
 
+/** 处理标签数据 */
+const handleLabelData = (data: CaseBaseVO[]) => {
+  return data.map(item => ({
+    ...item,
+    labelArray: item.label ? item.label.split('，').filter(Boolean) : []
+  }))
+}
+
 /** 查询列表 */
 const getList = async () => {
   loading.value = true
   try {
-    // 模拟API延迟
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 模拟搜索过滤
-    let filteredData = [...mockData]
-    
-    if (queryParams.title) {
-      filteredData = filteredData.filter(item => 
-        item.title.toLowerCase().includes(queryParams.title.toLowerCase())
-      )
-    }
-    
-    if (queryParams.category) {
-      filteredData = filteredData.filter(item => item.category === queryParams.category)
-    }
-    
-    if (queryParams.tags) {
-      filteredData = filteredData.filter(item => 
-        item.tags.toLowerCase().includes(queryParams.tags.toLowerCase())
-      )
-    }
-    
-    if (queryParams.type) {
-      filteredData = filteredData.filter(item => item.type === queryParams.type)
-    }
-    
-    if (queryParams.status !== undefined) {
-      filteredData = filteredData.filter(item => item.status === queryParams.status)
-    }
-    
-    // 模拟分页
-    const startIndex = (queryParams.pageNo - 1) * queryParams.pageSize
-    const endIndex = startIndex + queryParams.pageSize
-    
-    list.value = filteredData.slice(startIndex, endIndex)
-    total.value = filteredData.length
+    const { list: resultList, total: resultTotal } = await CaseApi.getCaseBasePage(queryParams)
+    // 处理标签数据
+    list.value = handleLabelData(resultList)
+    total.value = resultTotal
+  } catch (error) {
+    message.error('获取案例列表失败')
   } finally {
     loading.value = false
   }
@@ -319,39 +235,47 @@ const resetQuery = () => {
 /** 删除按钮操作 */
 const handleDelete = async (id: number) => {
   try {
-    // 删除的二次确认
     await message.delConfirm()
-    // 模拟删除操作
-    const index = mockData.findIndex(item => item.id === id)
-    if (index > -1) {
-      mockData.splice(index, 1)
-      message.success('删除成功')
-      // 刷新列表
-      await getList()
-    }
+    await CaseApi.deleteCaseBase(id)
+    message.success('删除成功')
+    await getList()
   } catch {}
 }
 
 /** 状态变更操作 */
-const handleStatusChange = async (row: any) => {
+const handleStatusChange = async (row: CaseBaseVO) => {
   try {
     const newStatus = row.status === 0 ? 1 : 0
-    // 模拟状态更新
-    const mockItem = mockData.find(item => item.id === row.id)
-    if (mockItem) {
-      mockItem.status = newStatus
-      row.status = newStatus
-      message.success('状态更新成功')
-    }
+    await CaseApi.updateCaseBase({
+      ...row,
+      status: newStatus
+    })
+    message.success('状态更新成功')
+    await getList()
   } catch {}
+}
+
+/** 创建案例 */
+const createCase = async (data: Partial<CaseBaseVO>) => {
+  try {
+    await CaseApi.createCaseBase({
+      ...data,
+      categoryCode: data.categoryCode || categories.value[0].value,
+      categoryName: categories.value.find(item => item.value === data.categoryCode)?.label || categories.value[0].label
+    } as CaseBaseVO)
+    message.success('创建成功')
+    await getList()
+  } catch (error) {
+    message.error('创建失败')
+  }
 }
 
 /** 下拉菜单命令处理 */
 const handleCommand = (command: string) => {
   if (command === 'file') {
-    fileUploadRef.value.open()
+    fileUploadRef.value.open() // 打开文件上传弹窗
   } else if (command === 'manual') {
-    openForm('create')
+    openForm('create') // 跳转到创建页面
   }
 }
 
@@ -368,17 +292,16 @@ const openForm = async (type: string, id?: number) => {
 }
 
 /** 查看案例 */
-const viewCase = (row: any) => {
-  viewRef.value.open(row)
+const viewCase = async (row: CaseBaseVO) => {
+  const detail = await CaseApi.getCaseBaseDetail(row.id)
+  viewRef.value.open(detail)
 }
 
 /** 编辑案例 */
-const editCase = (row: any) => {
-  if (row.type === 'file') {
-    // 本地文件类型，使用弹窗编辑
+const editCase = (row: CaseBaseVO) => {
+  if (row.type === '1') {
     fileUploadRef.value.openEdit(row)
   } else {
-    // 在线文档类型，跳转到编辑页面
     push({
       name: 'CaseUpdate',
       params: { id: row.id }
@@ -396,4 +319,4 @@ const getCategoryLabel = (value: string) => {
 onMounted(() => {
   getList()
 })
-</script> 
+</script>

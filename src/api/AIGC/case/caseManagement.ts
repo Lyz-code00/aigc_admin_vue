@@ -16,7 +16,7 @@ export interface CaseBaseVO {
   createTime?: string // 创建时间(可选)
 }
 
-// Interface for page query parameters
+// 页面查询参数接口
 export interface CaseBasePageReqVO {
   pageNo: number // 页码
   pageSize: number // 每页条数
@@ -24,6 +24,7 @@ export interface CaseBasePageReqVO {
   title?: string // 标题(可选)
   // ... 其他可选的查询参数
   type?: string
+  status?: string
   fileUrl?: string
   categoryCode?: string
   categoryName?: string
@@ -33,13 +34,13 @@ export interface CaseBasePageReqVO {
   createTime?: string
 }
 
-// Interface for page response
+// 页面响应接口
 export interface CaseBasePageVO {
   list: CaseBaseVO[] // 数据列表
   total: number // 总数
 }
 
-// API: Update case base
+// API:更新案例库
 export const updateCaseBase = (data: CaseBaseVO) => {
   return request.put<boolean>({
     url: '/system/case-base/update',
@@ -47,7 +48,7 @@ export const updateCaseBase = (data: CaseBaseVO) => {
   })
 }
 
-// API: Create case base
+// API: 创建案例库
 export const createCaseBase = (data: CaseBaseVO) => {
   return request.post<number>({
     url: '/system/case-base/create',
@@ -55,7 +56,7 @@ export const createCaseBase = (data: CaseBaseVO) => {
   })
 }
 
-// API: Get case base page
+// API:获取案例库页面
 export const getCaseBasePage = (params: CaseBasePageReqVO) => {
   return request.get<CaseBasePageVO>({
     url: '/system/case-base/page',
@@ -63,7 +64,7 @@ export const getCaseBasePage = (params: CaseBasePageReqVO) => {
   })
 }
 
-// API: Get case base detail
+// API: 获取案例库详细信息
 export const getCaseBaseDetail = (id: number) => {
   return request.get<CaseBaseVO>({
     url: '/system/case-base/get',
@@ -71,7 +72,7 @@ export const getCaseBaseDetail = (id: number) => {
   })
 }
 
-// API: Delete case base
+// API: 删除案例库
 export const deleteCaseBase = (id: number) => {
   return request.delete<boolean>({
     url: '/system/case-base/delete',
@@ -79,7 +80,7 @@ export const deleteCaseBase = (id: number) => {
   })
 }
 
-// API: Batch delete case bases
+// API: 批量删除案例库
 export const deleteCaseBaseList = (ids: number[]) => {
   return request.delete<boolean>({
     url: '/system/case-base/delete-list',

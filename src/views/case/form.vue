@@ -14,8 +14,8 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="类别" prop="category">
-            <el-select v-model="formData.category" placeholder="选择类别" style="width: 100%">
+          <el-form-item label="类别" prop="categoryCode">
+            <el-select v-model="formData.categoryCode" placeholder="选择类别" style="width: 100%">
               <el-option
                 v-for="category in categories"
                 :key="category.value"
@@ -26,16 +26,16 @@
           </el-form-item>
         </el-col>
       </el-row>
-      
+
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="标签" prop="tags">
-            <el-input v-model="formData.tags" placeholder="请输入标签，多个标签用逗号分隔" />
+          <el-form-item label="标签" prop="label">
+            <el-input v-model="formData.label" placeholder="请输入标签，多个标签用逗号分隔" />
           </el-form-item>
         </el-col>
 
       </el-row>
-      
+
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item label="状态" prop="status">
@@ -68,6 +68,8 @@ const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
 const { currentRoute, push } = useRouter() // 路由
 const { params } = currentRoute.value
+import * as CaseApi from '@/api/AIGC/case/caseManagement'
+import type { CaseBaseVO } from '@/api/AIGC/case/caseManagement'
 
 const formLoading = ref(false) // 表单的加载中
 const categories = ref<any[]>([
@@ -78,43 +80,35 @@ const categories = ref<any[]>([
   { value: 'ai-code', label: 'AI编程' },
   { value: 'ai-analysis', label: 'AI分析' }
 ]) // 类别列表
-const formData = ref({
-  id: undefined as number | undefined,
+const formData = ref<Partial<CaseBaseVO>>({
+  id: undefined,
   title: '',
-  category: '',
-  tags: '',
-  type: 'online',
+  categoryCode: '',
+  categoryName: '',
+  label: '',
+  type: '2', // 默认在线文档
   content: '',
   fileUrl: '',
   status: 1
 })
 const formRules = reactive({
   title: [{ required: true, message: '案例标题不能为空', trigger: 'blur' }],
-  category: [{ required: true, message: '请选择类别', trigger: 'change' }],
+  categoryCode: [{ required: true, message: '请选择类别', trigger: 'change' }],
   content: [{ required: true, message: '案例内容不能为空', trigger: 'blur' }]
 })
 const formRef = ref() // 表单 Ref
 
 /** 获取案例详情 */
 const getCase = async (id: number) => {
+  formLoading.value = true
   try {
-    // 模拟获取案例详情
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 模拟数据 - 根据ID返回不同的案例数据
-    const mockCaseData = {
-      id: id,
-      title: `案例标题 ${id}`,
-      category: 'ai-writing',
-      tags: 'AI,写作,教程',
-      type: 'online',
-      content: `# 案例标题 ${id}\n\n这是案例 ${id} 的详细内容，包含了丰富的信息和实用的技巧...\n\n## 主要特点\n\n- 功能强大\n- 使用简单\n- 效果显著`,
-      fileUrl: '',
-      status: 1
-    }
-    
-    formData.value = mockCaseData
-  } catch {}
+    const detail = await CaseApi.getCaseBaseDetail(id)
+    formData.value = detail
+  } catch (error) {
+    message.error('获取案例详情失败')
+  } finally {
+    formLoading.value = false
+  }
 }
 
 /** 提交表单 */
@@ -125,15 +119,21 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    // 模拟API延迟
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
+    // 设置类别名称
+    formData.value.categoryName = categories.value.find(
+      item => item.value === formData.value.categoryCode
+    )?.label
+
     if (formData.value.id) {
+      await CaseApi.updateCaseBase(formData.value as CaseBaseVO)
       message.success('案例更新成功')
     } else {
+      await CaseApi.createCaseBase(formData.value as CaseBaseVO)
       message.success('案例创建成功')
     }
     goBack()
+  } catch (error) {
+    message.error(formData.value.id ? '更新失败' : '创建失败')
   } finally {
     formLoading.value = false
   }
@@ -150,7 +150,7 @@ onMounted(async () => {
     await getCase(parseInt(params.id as string))
   }
 })
-</script> 
+</script>
 <style>
 .border-solid {
     border-style: solid;
