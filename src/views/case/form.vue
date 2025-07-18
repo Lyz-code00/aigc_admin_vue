@@ -33,7 +33,6 @@
             <el-input v-model="formData.label" placeholder="请输入标签，多个标签用逗号分隔" />
           </el-form-item>
         </el-col>
-
       </el-row>
 
       <el-row :gutter="20">
@@ -48,7 +47,7 @@
       </el-row>
 
       <el-form-item label="案例内容" prop="content">
-        <Editor v-model="formData.content" height="500px" />
+        <Editor v-model="formData.content" :editor-config="editorConfig" height="500px" />
       </el-form-item>
 
       <el-form-item>
@@ -70,6 +69,9 @@ const { currentRoute, push } = useRouter() // 路由
 const { params } = currentRoute.value
 import * as CaseApi from '@/api/AIGC/case/caseManagement'
 import type { CaseBaseVO } from '@/api/AIGC/case/caseManagement'
+import { Editor } from '@/components/Editor'
+import { IEditorConfig } from '@wangeditor/editor'
+import { getAccessToken, getTenantId } from '@/utils/auth'
 
 const formLoading = ref(false) // 表单的加载中
 const categories = ref<any[]>([
@@ -80,6 +82,38 @@ const categories = ref<any[]>([
   { value: 'ai-code', label: 'AI编程' },
   { value: 'ai-analysis', label: 'AI分析' }
 ]) // 类别列表
+
+// 编辑器配置
+const UPLOAD_URL = import.meta.env.VITE_BASE_URL + import.meta.env.VITE_API_URL + '/infra/file/upload' // 使用通用的文件上传地址
+const editorConfig = {
+  uploadImgShowBase64: true, // 使用 base64 显示图片
+  MENU_CONF: {
+    uploadImage: {
+      server: UPLOAD_URL,
+      maxFileSize: 5 * 1024 * 1024, // 5MB
+      maxNumberOfFiles: 10,
+      allowedFileTypes: ['image/*'],
+      meta: {},
+      metaWithUrl: true,
+      headers: {
+        Accept: '*',
+        Authorization: 'Bearer ' + getAccessToken(),
+        'tenant-id': getTenantId()
+      },
+      withCredentials: true,
+      timeout: 5 * 1000,
+      fieldName: 'file',
+      customInsert(res: any, insertFn: (url: string, alt: string, href: string) => void) {
+        if (res.code === 0 && res.data) {
+          insertFn(res.data, 'image', res.data)
+        } else {
+          message.error('图片上传失败')
+        }
+      }
+    }
+  }
+} as Partial<IEditorConfig>
+
 const formData = ref<Partial<CaseBaseVO>>({
   id: undefined,
   title: '',

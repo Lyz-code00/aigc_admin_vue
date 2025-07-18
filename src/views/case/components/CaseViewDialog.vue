@@ -3,33 +3,33 @@
     <div v-loading="loading">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="标题">{{ caseData.title }}</el-descriptions-item>
-        <el-descriptions-item label="类别">{{ caseData.category }}</el-descriptions-item>
+        <el-descriptions-item label="类别">{{ getCategoryLabel(caseData.categoryCode) }}</el-descriptions-item>
         <el-descriptions-item label="标签">
           <el-tag
-            v-for="tag in caseData.tags?.split(',')"
-            :key="tag"
+            v-for="label in caseData.labelArray"
+            :key="label"
             size="small"
             class="mr-1"
           >
-            {{ tag }}
+            {{ label }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="状态">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="caseData.status" />
         </el-descriptions-item>
-        <el-descriptions-item label="上传人">{{ caseData.creatorName }}</el-descriptions-item>
+        <el-descriptions-item label="上传人">{{ caseData.createBy }}</el-descriptions-item>
         <el-descriptions-item label="上传时间">{{ caseData.createTime }}</el-descriptions-item>
       </el-descriptions>
       
       <div class="mt-4">
         <h4>案例内容：</h4>
         <div class="content-area">
-
-          <div v-if="caseData.content" class="content-text">
-            <MarkdownView :content="caseData.content" />
+          <div v-if="caseData.content" class="content-text" v-html="caseData.content"></div>
+          <div v-else-if="caseData.fileUrl" class="text-center">
+            <el-button type="primary" @click="downloadFile">下载文件查看</el-button>
           </div>
           <div v-else class="text-gray-500">
-            暂无内容预览，请下载文件查看
+            暂无内容
           </div>
         </div>
       </div>
@@ -42,29 +42,48 @@
 
 <script setup lang="ts">
 import { DICT_TYPE } from '@/utils/dict'
+import type { CaseBaseVO } from '@/api/AIGC/case/caseManagement'
 
 const dialogVisible = ref(false) // 弹窗的是否展示
 const loading = ref(false) // 加载中
-const caseData = ref({
+const caseData = ref<Partial<CaseBaseVO>>({
+  id: undefined,
   title: '',
-  category: '',
-  tags: '',
-  status: 0,
-  creatorName: '',
-  createTime: '',
+  categoryCode: '',
+  categoryName: '',
+  label: '',
+  labelArray: [],
+  type: '',
+  content: '',
   fileUrl: '',
-  content: ''
+  status: 0,
+  createBy: '',
+  createTime: ''
 })
 
+const categories = ref<any[]>([
+  { value: 'ai-writing', label: 'AI写作' },
+  { value: 'ai-image', label: 'AI绘画' },
+  { value: 'ai-video', label: 'AI视频' },
+  { value: 'ai-audio', label: 'AI音频' },
+  { value: 'ai-code', label: 'AI编程' },
+  { value: 'ai-analysis', label: 'AI分析' }
+])
+
+/** 获取类别标签 */
+const getCategoryLabel = (value: string) => {
+  const category = categories.value.find(item => item.value === value)
+  return category ? category.label : value
+}
+
 /** 打开弹窗 */
-const open = async (row: any) => {
+const open = async (row: CaseBaseVO) => {
   dialogVisible.value = true
   loading.value = true
   try {
-    // 模拟API延迟
-    await new Promise(resolve => setTimeout(resolve, 500))
-    // 直接使用传入的行数据
-    caseData.value = { ...row }
+    // 处理标签数据
+    const labelArray = row.label ? row.label.split('，').filter(Boolean) : []
+    caseData.value = { ...row, labelArray }
   } finally {
     loading.value = false
   }
@@ -91,5 +110,10 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 .content-text {
   max-height: 400px;
   overflow-y: auto;
+}
+
+:deep(.content-text img) {
+  max-width: 100%;
+  height: auto;
 }
 </style> 
