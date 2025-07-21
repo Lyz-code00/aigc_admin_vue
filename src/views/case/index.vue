@@ -17,7 +17,7 @@
           class="!w-240px"
         />
       </el-form-item>
-      <el-form-item label="类别" prop="category">
+      <el-form-item label="类别" prop="categoryCode">
         <el-select v-model="queryParams.categoryCode" placeholder="选择类别" clearable class="!w-240px">
           <el-option
             v-for="category in categories"

@@ -23,6 +23,12 @@
       <el-form-item label="标签" prop="label">
         <el-input v-model="formData.label" placeholder="请输入标签，多个标签用逗号分隔" />
       </el-form-item>
+      <el-form-item label="状态" prop="status">
+        <el-radio-group v-model="formData.status">
+          <el-radio :label="0">禁用</el-radio>
+          <el-radio :label="1">启用</el-radio>
+        </el-radio-group>
+      </el-form-item>
       <el-form-item label="文件上传" prop="fileUrl">
         <UploadFile
           v-model="formData.fileUrl"
@@ -63,7 +69,8 @@ const formData = ref<Partial<CaseBaseVO>>({
 const formRules = reactive({
   title: [{ required: true, message: '案例标题不能为空', trigger: 'blur' }],
   categoryCode: [{ required: true, message: '请选择类别', trigger: 'change' }],
-  fileUrl: [{ required: true, message: '请上传文件', trigger: 'change' }]
+  fileUrl: [{ required: true, message: '请上传文件', trigger: 'change' }],
+  status: [{ required: true, message: '请选择状态', trigger: 'change' }]
 })
 const formRef = ref() // 表单 Ref
 const categories = ref<any[]>([
