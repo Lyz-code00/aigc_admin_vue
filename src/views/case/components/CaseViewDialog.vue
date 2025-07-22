@@ -18,7 +18,7 @@
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="caseData.status" />
         </el-descriptions-item>
         <el-descriptions-item label="上传人">{{ caseData.createBy }}</el-descriptions-item>
-        <el-descriptions-item label="上传时间">{{ caseData.createTime }}</el-descriptions-item>
+        <el-descriptions-item label="上传时间">{{ formatDate(caseData.createTime) }}</el-descriptions-item>
       </el-descriptions>
       
       <div class="mt-4">
@@ -26,7 +26,8 @@
         <div class="content-area">
           <div v-if="caseData.content" class="content-text" v-html="caseData.content"></div>
           <div v-else-if="caseData.fileUrl" class="text-center">
-            <el-button type="primary" @click="downloadFile">下载文件查看</el-button>
+            <IFrame v-if="isPdfFile" :src="caseData.fileUrl" class="pdf-preview" />
+            <el-button v-else type="primary" @click="downloadFile">下载文件查看</el-button>
           </div>
           <div v-else class="text-gray-500">
             暂无内容
@@ -43,6 +44,8 @@
 <script setup lang="ts">
 import { DICT_TYPE } from '@/utils/dict'
 import type { CaseBaseVO } from '@/api/AIGC/case/caseManagement'
+import { formatDate } from '@/utils/formatTime'
+import { IFrame } from '@/components/IFrame'
 
 const dialogVisible = ref(false) // 弹窗的是否展示
 const loading = ref(false) // 加载中
@@ -96,6 +99,12 @@ const downloadFile = () => {
   }
 }
 
+/** 判断是否为PDF文件 */
+const isPdfFile = computed(() => {
+  if (!caseData.value.fileUrl) return false
+  return caseData.value.fileUrl.toLowerCase().endsWith('.pdf')
+})
+
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 </script>
 
@@ -115,5 +124,11 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 :deep(.content-text img) {
   max-width: 100%;
   height: auto;
+}
+
+.pdf-preview {
+  width: 100%;
+  height: 600px;
+  border: none;
 }
 </style> 

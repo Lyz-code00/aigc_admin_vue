@@ -145,7 +145,7 @@
           <el-button
             link
             type="danger"
-            @click="handleReset(scope.row.id)"
+            @click="handleReset(scope.row.userId)"
           >
             重置
           </el-button>
@@ -262,15 +262,15 @@
       </el-form-item>
       <el-form-item label="图片使用量" prop="imageUsedSize">
         <span class="ml-2 mw-3">{{ formData.imageUsedSize }}</span>&nbsp;/&nbsp;&nbsp;&nbsp;
-        <el-input-number v-model="formData.imageSize" :min="formData.imageSize" />
+        <el-input-number v-model="formData.imageSize" :min="formData.imageUsedSize" />
       </el-form-item>
       <el-form-item label="音频使用量" prop="musicUsedSize">
         <span class="ml-2 mw-3">{{ formData.musicUsedSize }}</span>&nbsp;/&nbsp;&nbsp;&nbsp;
-        <el-input-number v-model="formData.musicSize" :min="formData.musicSize" />
+        <el-input-number v-model="formData.musicSize" :min="formData.musicUsedSize" />
       </el-form-item>
       <el-form-item label="视频使用量" prop="videoUsedSize">
         <span class="ml-2 mw-3">{{ formData.videoUsedSize }}</span>&nbsp;/&nbsp;&nbsp;&nbsp;
-        <el-input-number v-model="formData.videoSize" :min="formData.videoSize" />
+        <el-input-number v-model="formData.videoSize" :min="formData.videoUsedSize" />
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
@@ -354,7 +354,7 @@ const formRules = reactive({
 const formRef = ref()
 
 // 选中数据
-const selectedIds = ref([])
+const selectedIds = ref([]) // 选中的userId数组
 
 /** 查询使用管理列表 */
 const getList = async () => {
@@ -402,7 +402,7 @@ const handleDetail = async (id: number) => {
 
 /** 表格多选框选中数据 */
 const handleSelectionChange = (selection) => {
-  selectedIds.value = selection.map(item => item.id)
+  selectedIds.value = selection.map(item => item.userId)
 }
 
 /** 打开修改表单 */
