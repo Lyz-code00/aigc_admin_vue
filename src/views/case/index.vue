@@ -133,10 +133,10 @@
             <el-button
               link
               size="small"
-              :type="scope.row.status === 0 ? 'success' : 'warning'"
+              :type="scope.row.status === 1 ? 'success' : 'warning'"
               @click="handleStatusChange(scope.row)"
             >
-              {{ scope.row.status === 0 ? '启用' : '禁用' }}
+              {{ scope.row.status === 1 ? '启用' : '禁用' }}
             </el-button>
           </div>
         </template>
