@@ -252,4 +252,5 @@ export enum DICT_TYPE {
   TRAINING_TASK_DIFFICULTY = 'Training_Task_Difficulty', // 实训任务难度
   TRAINING_TASK_STATUS = 'tra_Task_Status',  // 实训任务进行状态
   TRAINING_TASK_EXAMINE_STATUS = 'tra_Task_Examine_Status', // 实训任务批阅状态
+  TRAINING_CASE_CATEGORY = 'tra_Case_Category',   // 案例类别
 }
