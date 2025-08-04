@@ -13,10 +13,10 @@
       <el-form-item label="类别" prop="categoryCode">
         <el-select v-model="formData.categoryCode" placeholder="选择类别" style="width: 100%">
           <el-option
-            v-for="category in categories"
+            v-for="category in getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)"
             :key="category.value"
             :label="category.label"
-            :value="category.value"
+            :value="String(category.value)"
           />
         </el-select>
       </el-form-item>
@@ -49,6 +49,7 @@
 <script setup lang="ts">
 import * as CaseApi from '@/api/AIGC/case/caseManagement'
 import type { CaseBaseVO } from '@/api/AIGC/case/caseManagement'
+import {DICT_TYPE, getIntDictOptions} from "@/utils/dict";
 
 const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗

@@ -20,7 +20,7 @@
       <el-form-item label="类别" prop="categoryCode">
         <el-select v-model="queryParams.categoryCode" placeholder="选择类别" clearable class="!w-240px">
           <el-option
-            v-for="category in categories"
+            v-for="category in getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)"
             :key="category.value"
             :label="category.label"
             :value="category.value"
@@ -68,7 +68,7 @@
       <el-table-column label="标题" align="center" prop="title" min-width="200" />
       <el-table-column label="类别" align="center" prop="categoryCode" width="120">
         <template #default="scope">
-          {{ getCategoryLabel(scope.row.categoryCode) }}
+          <dict-tag :type="DICT_TYPE.TRAINING_CASE_CATEGORY" :value="scope.row.categoryCode" />
         </template>
       </el-table-column>
       <el-table-column label="类型" align="center" prop="type" width="100">

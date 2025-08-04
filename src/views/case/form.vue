@@ -17,10 +17,10 @@
           <el-form-item label="类别" prop="categoryCode">
             <el-select v-model="formData.categoryCode" placeholder="选择类别" style="width: 100%">
               <el-option
-                v-for="category in categories"
+                v-for="category in getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)"
                 :key="category.value"
                 :label="category.label"
-                :value="category.value"
+                :value="String(category.value)"
               />
             </el-select>
           </el-form-item>
@@ -61,6 +61,8 @@
 </template>
 
 <script setup lang="ts">
+import {DICT_TYPE, getIntDictOptions} from "@/utils/dict";
+
 defineOptions({ name: 'CaseForm' })
 
 const { t } = useI18n() // 国际化
@@ -180,6 +182,7 @@ const goBack = () => {
 
 /** 初始化 **/
 onMounted(async () => {
+  console.log(getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY),'这是查看结果')
   if (params.id) {
     await getCase(parseInt(params.id as string))
   }

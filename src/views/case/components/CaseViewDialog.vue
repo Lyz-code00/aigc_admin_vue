@@ -3,7 +3,7 @@
     <div v-loading="loading">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="标题">{{ caseData.title }}</el-descriptions-item>
-        <el-descriptions-item label="类别">{{ getCategoryLabel(caseData.categoryCode) }}</el-descriptions-item>
+        <el-descriptions-item label="类别"><dict-tag :type="DICT_TYPE.TRAINING_CASE_CATEGORY" :value="caseData.categoryCode" /></el-descriptions-item>
         <el-descriptions-item label="标签">
           <el-tag
             v-for="label in caseData.labelArray"
@@ -20,7 +20,7 @@
         <el-descriptions-item label="上传人">{{ caseData.createBy }}</el-descriptions-item>
         <el-descriptions-item label="上传时间">{{ formatDate(caseData.createTime) }}</el-descriptions-item>
       </el-descriptions>
-      
+
       <div class="mt-4">
         <h4>案例内容：</h4>
         <div class="content-area">
@@ -131,4 +131,4 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
   height: 600px;
   border: none;
 }
-</style> 
+</style>
