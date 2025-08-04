@@ -17,10 +17,10 @@
           :inline="true"
           label-width="68px"
         >
-          <el-form-item label="用户名称" prop="username">
+          <el-form-item label="学号" prop="username">
             <el-input
               v-model="queryParams.username"
-              placeholder="请输入用户名称"
+              placeholder="请输入学号"
               clearable
               @keyup.enter="handleQuery"
               class="!w-240px"
@@ -94,27 +94,11 @@
       <ContentWrap>
         <el-table v-loading="loading" :data="list">
           <el-table-column label="用户编号" align="center" key="id" prop="id" />
-          <el-table-column
-            label="用户名称"
-            align="center"
-            prop="username"
-            :show-overflow-tooltip="true"
-          />
-          <el-table-column
-            label="用户昵称"
-            align="center"
-            prop="nickname"
-            :show-overflow-tooltip="true"
-          />
-          <el-table-column
-            label="部门"
-            align="center"
-            key="deptName"
-            prop="deptName"
-            :show-overflow-tooltip="true"
-          />
+          <el-table-column label="学号" align="center" prop="username" :show-overflow-tooltip="true" />
+          <el-table-column label="姓名" align="center" prop="nickname" :show-overflow-tooltip="true" />
+          <el-table-column label="班级" align="center" key="deptName" prop="deptName" :show-overflow-tooltip="true" />
           <el-table-column label="手机号码" align="center" prop="mobile" width="120" />
-          <el-table-column label="状态" key="status">
+          <el-table-column label="状态" align="center" key="status">
             <template #default="scope">
               <el-switch
                 v-model="scope.row.status"
