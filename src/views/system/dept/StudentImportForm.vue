@@ -26,7 +26,7 @@
       <el-form-item label="所属班级：">
         <span class="text-blue-600 font-medium">{{ selectedClassName }}</span>
       </el-form-item>
-      
+
       <el-form-item label="下载模板：">
         <el-button
           type="primary"
@@ -42,10 +42,10 @@
       <el-form-item label="选择文件：">
         <el-upload
           ref="uploadRef"
-          :action="uploadAction"
+          v-model:file-list="fileList"
+          :action="uploadAction + '?updateSupport=' + updateSupport"
           :headers="uploadHeaders"
           :data="uploadData"
-          :file-list="fileList"
           :on-success="handleUploadSuccess"
           :on-error="handleUploadError"
           :on-progress="handleUploadProgress"
@@ -61,6 +61,10 @@
           </div>
           <template #tip>
             <div class="el-upload__tip">
+              <div class="mb-2">
+                <el-checkbox v-model="updateSupport" />
+                是否更新已经存在的学生数据
+              </div>
               只能上传 xlsx/xls 文件，且不超过 10MB
             </div>
           </template>
@@ -68,8 +72,8 @@
       </el-form-item>
 
       <el-form-item label="导入进度：" v-if="uploadProgress > 0">
-        <el-progress 
-          :percentage="uploadProgress" 
+        <el-progress
+          :percentage="uploadProgress"
           :status="uploadProgress === 100 ? 'success' : undefined"
         />
       </el-form-item>
@@ -83,7 +87,7 @@
         :closable="false"
         class="mb-4"
       />
-      
+
       <div v-if="importResult.failureList && importResult.failureList.length > 0">
         <div class="mb-2 font-medium">失败记录：</div>
         <el-table :data="importResult.failureList" size="small" max-height="200">
@@ -97,11 +101,11 @@
 
     <template #footer>
       <el-button @click="dialogVisible = false">取 消</el-button>
-      <el-button 
-        type="primary" 
+      <el-button
+        type="primary"
         @click="handleSubmitUpload"
         :loading="uploading"
-        :disabled="fileList.length === 0"
+        :disabled="!canSubmit"
       >
         确认导入
       </el-button>
@@ -114,6 +118,7 @@ import { getAccessToken } from '@/utils/auth'
 import * as UserApi from '@/api/system/user'
 import * as DeptApi from '@/api/system/dept'
 import { UploadFilled } from '@element-plus/icons-vue'
+import download from '@/utils/download'
 
 defineOptions({ name: 'StudentImportForm' })
 
@@ -129,6 +134,12 @@ const uploading = ref(false)
 const uploadProgress = ref(0)
 const fileList = ref([])
 const uploadRef = ref()
+const updateSupport = ref(0) // 是否更新已经存在的学生数据
+
+// 计算属性：确认导入按钮是否可用
+const canSubmit = computed(() => {
+  return fileList.value.length > 0 && !uploading.value
+})
 
 // 导入结果
 interface ImportResult {
@@ -144,7 +155,7 @@ interface ImportResult {
 const importResult = ref<ImportResult | null>(null)
 
 // 上传配置
-const uploadAction = ref(import.meta.env.VITE_API_BASEPATH + '/system/user/import')
+const uploadAction = import.meta.env.VITE_BASE_URL + import.meta.env.VITE_API_URL + '/system/user/import'
 const uploadHeaders = ref({
   Authorization: 'Bearer ' + getAccessToken()
 })
@@ -156,6 +167,7 @@ const open = async (classId: number) => {
   selectedClassId.value = classId
   selectedClassName.value = await getClassName(classId)
   uploadData.value = { deptId: classId }
+  updateSupport.value = 0
   resetForm()
 }
 
@@ -183,7 +195,8 @@ const resetForm = () => {
 const handleDownloadTemplate = async () => {
   try {
     downloadLoading.value = true
-    await UserApi.importUserTemplate()
+    const res = await UserApi.importUserTemplate()
+    download.excel(res, '学生导入模版.xls')
     message.success('模板下载成功')
   } catch (error) {
     console.error('下载模板失败:', error)
@@ -195,7 +208,7 @@ const handleDownloadTemplate = async () => {
 
 /** 上传前检查 */
 const beforeUpload = (file: any) => {
-  const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
+  const isExcel = file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
                   file.type === 'application/vnd.ms-excel'
   const isLt10M = file.size / 1024 / 1024 < 10
 
@@ -207,17 +220,17 @@ const beforeUpload = (file: any) => {
     message.error('文件大小不能超过 10MB!')
     return false
   }
-  
+
   // 重置结果
   importResult.value = null
   uploadProgress.value = 0
-  
+
   return true
 }
 
 /** 提交上传 */
 const handleSubmitUpload = () => {
-  if (fileList.value.length === 0) {
+  if (!canSubmit.value) {
     message.warning('请选择要上传的文件')
     return
   }
@@ -234,7 +247,7 @@ const handleUploadProgress = (event: any) => {
 const handleUploadSuccess = (response: any) => {
   uploading.value = false
   uploadProgress.value = 100
-  
+
   if (response.code === 0) {
     importResult.value = response.data
     message.success('导入完成')
@@ -254,4 +267,4 @@ const handleUploadError = (error: any) => {
 
 /** 定义事件 */
 const emit = defineEmits(['success'])
-</script> 
+</script>

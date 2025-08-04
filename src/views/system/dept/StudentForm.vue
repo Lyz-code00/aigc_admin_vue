@@ -10,8 +10,8 @@
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item label="学号" prop="username">
-            <el-input 
-              v-model="formData.username" 
+            <el-input
+              v-model="formData.username"
               placeholder="请输入学号"
               :disabled="formType === 'update'"
             />
@@ -23,7 +23,7 @@
           </el-form-item>
         </el-col>
       </el-row>
-      
+
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item label="手机号" prop="mobile">
@@ -67,9 +67,9 @@
       <el-row :gutter="20" v-if="formType === 'create'">
         <el-col :span="12">
           <el-form-item label="密码" prop="password">
-            <el-input 
-              v-model="formData.password" 
-              type="password" 
+            <el-input
+              v-model="formData.password"
+              type="password"
               placeholder="请输入密码"
               show-password
             />
@@ -77,9 +77,9 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="确认密码" prop="confirmPassword">
-            <el-input 
-              v-model="formData.confirmPassword" 
-              type="password" 
+            <el-input
+              v-model="formData.confirmPassword"
+              type="password"
               placeholder="请确认密码"
               show-password
             />
@@ -113,9 +113,9 @@
       </el-row>
 
       <el-form-item label="备注" prop="remark">
-        <el-input 
-          v-model="formData.remark" 
-          type="textarea" 
+        <el-input
+          v-model="formData.remark"
+          type="textarea"
           :rows="3"
           placeholder="请输入备注"
         />
@@ -201,7 +201,7 @@ const open = async (type: string, id?: number, classId?: number) => {
   dialogVisible.value = true
   dialogTitle.value = type === 'create' ? '新增学生' : '修改学生'
   formType.value = type
-  
+
   // 重置表单前先重置验证规则
   if (type === 'update') {
     // 编辑时移除密码验证
@@ -212,14 +212,14 @@ const open = async (type: string, id?: number, classId?: number) => {
       delete formRules.confirmPassword
     }
   }
-  
+
   resetForm()
-  
+
   // 设置默认班级
   if (classId && type === 'create') {
     formData.value.deptId = classId
   }
-  
+
   // 修改时，设置数据
   if (id) {
     formLoading.value = true
@@ -228,16 +228,18 @@ const open = async (type: string, id?: number, classId?: number) => {
       formData.value = {
         ...formData.value,
         ...userData,
-        confirmPassword: ''
+        confirmPassword: '',
+        // 确保loginDate字段正确设置，处理时间戳格式
+        loginDate: userData.loginDate ? new Date(userData.loginDate) : new Date()
       }
     } finally {
       formLoading.value = false
     }
   }
-  
+
   // 获取班级列表
   await getClassOptions()
-  
+
   // 设置表单验证规则
   if (type === 'create') {
     // 新增时需要密码验证
@@ -270,12 +272,12 @@ const submitForm = async () => {
   if (!formRef.value) return
   const valid = await formRef.value.validate()
   if (!valid) return
-  
+
   // 提交请求
   formLoading.value = true
   try {
-    const { confirmPassword, ...submitData } = formData.value
-    
+    const { confirmPassword, password, ...submitData } = formData.value
+
     if (formType.value === 'create') {
       await UserApi.createUser(submitData as UserApi.UserVO)
       message.success('创建学生成功')
@@ -312,7 +314,7 @@ const resetForm = () => {
     createTime: new Date(),
     remark: ''
   }
-  
+
   // 重置表单字段
   if (formRef.value) {
     formRef.value.clearValidate()
@@ -329,4 +331,4 @@ const getClassOptions = async () => {
     console.error('获取班级列表失败:', error)
   }
 }
-</script> 
+</script>

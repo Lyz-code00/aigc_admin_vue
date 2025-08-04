@@ -162,7 +162,7 @@
           <el-table-column prop="nickname" label="姓名" />
 
           <el-table-column prop="deptName" label="班级" />
-          <el-table-column prop="email" label="邮箱" />
+          <el-table-column prop="mobile" label="手机号" />
           <el-table-column prop="status" label="状态" width="80">
             <template #default="scope">
               <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
@@ -220,6 +220,7 @@
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import { handleTree } from '@/utils/tree'
+import download from '@/utils/download'
 import * as DeptApi from '@/api/system/dept'
 import ClassForm from './ClassForm.vue'
 import StudentForm from './StudentForm.vue'
@@ -385,11 +386,15 @@ const handleStudentExport = async () => {
     return
   }
   try {
+    // 导出的二次确认
+    await message.exportConfirm()
+    // 发起导出
     const params = {
       ...studentQueryParams,
       deptId: selectedClassId.value
     }
-    await UserApi.exportUser(params)
+    const data = await UserApi.exportUser(params)
+    download.excel(data, '学生数据.xls')
     message.success('导出成功')
   } catch (error) {
     console.error('导出失败:', error)
