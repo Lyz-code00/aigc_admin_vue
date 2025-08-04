@@ -8,7 +8,7 @@
       class="-mb-15px"
       label-width="68px"
     >
-      <el-form-item label="用户名" prop="userName">
+      <el-form-item label="姓名" prop="userName">
         <el-input
           v-model="queryParams.userName"
           class="!w-240px"
@@ -79,7 +79,7 @@
     <el-table v-loading="loading" :data="list" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="50" />
       <el-table-column align="center" label="编号" prop="id" />
-      <el-table-column align="center" label="用户名" prop="userName" show-overflow-tooltip />
+      <el-table-column align="center" label="姓名" prop="userName" show-overflow-tooltip />
       <el-table-column align="center" label="学号" prop="studentNo" show-overflow-tooltip />
       <el-table-column align="center" label="班级" prop="className" show-overflow-tooltip />
       <el-table-column align="center" label="文本使用量" min-width="120">
@@ -164,7 +164,7 @@
   <!-- 详情弹窗 -->
   <el-dialog v-model="detailVisible" title="使用详情" width="600px">
     <el-descriptions :column="2" border>
-      <el-descriptions-item label="用户名">{{ detailData.userName }}</el-descriptions-item>
+      <el-descriptions-item label="姓名">{{ detailData.userName }}</el-descriptions-item>
       <el-descriptions-item label="学号">{{ detailData.studentNo }}</el-descriptions-item>
       <el-descriptions-item label="班级">{{ detailData.className }}</el-descriptions-item>
       <el-descriptions-item label="状态">
@@ -247,7 +247,7 @@
       :rules="formRules"
       label-width="100px"
     >
-      <el-form-item label="用户名">
+      <el-form-item label="姓名">
         <el-input v-model="formData.userName" disabled />
       </el-form-item>
       <el-form-item label="学号">
