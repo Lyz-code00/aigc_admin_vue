@@ -25,8 +25,8 @@
         <h4>案例内容：</h4>
         <div class="content-area">
           <div v-if="caseData.content" class="content-text" v-html="caseData.content"></div>
-          <div v-else-if="caseData.fileUrl" class="text-center">
-            <IFrame v-if="isPdfFile" :src="caseData.fileUrl" class="pdf-preview" />
+          <div v-else-if="caseData.pdfUrl" class="text-center">
+            <IFrame v-if="isPdfFile" :src="caseData.pdfUrl" class="pdf-preview" />
             <el-button v-else type="primary" @click="downloadFile">下载文件查看</el-button>
           </div>
           <div v-else class="text-gray-500">
@@ -59,6 +59,7 @@ const caseData = ref<Partial<CaseBaseVO>>({
   type: '',
   content: '',
   fileUrl: '',
+  pdfUrl: '', // 新增 pdfUrl 字段
   status: 0,
   createBy: '',
   createTime: ''
@@ -86,7 +87,7 @@ const open = async (row: CaseBaseVO) => {
   try {
     // 处理标签数据
     const labelArray = row.label ? row.label.split('，').filter(Boolean) : []
-    caseData.value = { ...row, labelArray }
+    caseData.value = { ...row, labelArray, pdfUrl: row.pdfUrl } // 赋值 pdfUrl
   } finally {
     loading.value = false
   }
@@ -94,15 +95,15 @@ const open = async (row: CaseBaseVO) => {
 
 /** 下载文件 */
 const downloadFile = () => {
-  if (caseData.value.fileUrl) {
-    window.open(caseData.value.fileUrl, '_blank')
+  if (caseData.value.pdfUrl) {
+    window.open(caseData.value.pdfUrl, '_blank')
   }
 }
 
 /** 判断是否为PDF文件 */
 const isPdfFile = computed(() => {
-  if (!caseData.value.fileUrl) return false
-  return caseData.value.fileUrl.toLowerCase().endsWith('.pdf')
+  if (!caseData.value.pdfUrl) return false
+  return caseData.value.pdfUrl.toLowerCase().endsWith('.pdf')
 })
 
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗
