@@ -25,9 +25,16 @@
         <h4>案例内容：</h4>
         <div class="content-area">
           <div v-if="caseData.content" class="content-text" v-html="caseData.content"></div>
-          <div v-else-if="caseData.pdfUrl" class="text-center">
-            <IFrame v-if="isPdfFile" :src="caseData.pdfUrl" class="pdf-preview" />
-            <el-button v-else type="primary" @click="downloadFile">下载文件查看</el-button>
+          <div v-else-if="caseData.fileUrl" class="text-center">
+            <FilePreview
+              :src="caseData.fileUrl"
+              :file-name="caseData.title"
+              width="100%"
+              height="600px"
+              @rendered="onFileRendered"
+              @error="onFileError"
+              @download="onFileDownload"
+            />
           </div>
           <div v-else class="text-gray-500">
             暂无内容
@@ -45,7 +52,7 @@
 import { DICT_TYPE } from '@/utils/dict'
 import type { CaseBaseVO } from '@/api/AIGC/case/caseManagement'
 import { formatDate } from '@/utils/formatTime'
-import { IFrame } from '@/components/IFrame'
+
 
 const dialogVisible = ref(false) // 弹窗的是否展示
 const loading = ref(false) // 加载中
@@ -59,26 +66,10 @@ const caseData = ref<Partial<CaseBaseVO>>({
   type: '',
   content: '',
   fileUrl: '',
-  pdfUrl: '', // 新增 pdfUrl 字段
   status: 0,
   createBy: '',
   createTime: ''
 })
-
-const categories = ref<any[]>([
-  { value: 'ai-writing', label: 'AI写作' },
-  { value: 'ai-image', label: 'AI绘画' },
-  { value: 'ai-video', label: 'AI视频' },
-  { value: 'ai-audio', label: 'AI音频' },
-  { value: 'ai-code', label: 'AI编程' },
-  { value: 'ai-analysis', label: 'AI分析' }
-])
-
-/** 获取类别标签 */
-const getCategoryLabel = (value: string) => {
-  const category = categories.value.find(item => item.value === value)
-  return category ? category.label : value
-}
 
 /** 打开弹窗 */
 const open = async (row: CaseBaseVO) => {
@@ -87,24 +78,26 @@ const open = async (row: CaseBaseVO) => {
   try {
     // 处理标签数据
     const labelArray = row.label ? row.label.split('，').filter(Boolean) : []
-    caseData.value = { ...row, labelArray, pdfUrl: row.pdfUrl } // 赋值 pdfUrl
+    caseData.value = { ...row, labelArray, fileUrl: row.fileUrl } // 赋值 fileUrl
   } finally {
     loading.value = false
   }
 }
 
-/** 下载文件 */
-const downloadFile = () => {
-  if (caseData.value.pdfUrl) {
-    window.open(caseData.value.pdfUrl, '_blank')
-  }
+/** 文件渲染成功回调 */
+const onFileRendered = () => {
+  console.log('文件预览成功')
 }
 
-/** 判断是否为PDF文件 */
-const isPdfFile = computed(() => {
-  if (!caseData.value.pdfUrl) return false
-  return caseData.value.pdfUrl.toLowerCase().endsWith('.pdf')
-})
+/** 文件渲染错误回调 */
+const onFileError = (error: any) => {
+  console.error('文件预览失败:', error)
+}
+
+/** 文件下载回调 */
+const onFileDownload = (data: { url: string; fileName: string }) => {
+  console.log('文件下载:', data)
+}
 
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 </script>

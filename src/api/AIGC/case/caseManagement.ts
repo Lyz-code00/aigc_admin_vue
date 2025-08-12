@@ -10,6 +10,7 @@ export interface CaseBaseVO {
   categoryCode: string // 类别编码
   categoryName: string // 类别名称
   label: string // 标签
+  labelArray: object // 标签数组
   parentId: number // 上级ID
   content: string // 内容
   createBy: string // 创建者
