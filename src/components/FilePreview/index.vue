@@ -4,7 +4,7 @@
     <div v-if="loading" class="loading-container">
       <el-skeleton :rows="10" animated />
     </div>
-    
+
     <!-- 文件预览内容 -->
     <div v-else class="preview-content">
       <!-- PDF 文件预览 -->
@@ -17,7 +17,7 @@
           @error="onError"
         />
       </div>
-      
+
       <!-- Word 文档预览 -->
       <div v-else-if="isWordFile" class="word-preview">
         <VueOfficeDocx
@@ -28,7 +28,7 @@
           @error="onError"
         />
       </div>
-      
+
       <!-- Excel 文件预览 -->
       <div v-else-if="isExcelFile" class="excel-preview">
         <VueOfficeXlsx
@@ -39,7 +39,7 @@
           @error="onError"
         />
       </div>
-      
+
       <!-- PPT 文件预览 -->
       <div v-else-if="isPptFile" class="ppt-preview">
         <VueOfficePptx
@@ -50,7 +50,7 @@
           @error="onError"
         />
       </div>
-      
+
       <!-- 不支持的文件类型 -->
       <div v-else class="unsupported-file">
         <el-empty description="暂不支持预览该文件类型">
@@ -64,7 +64,7 @@
         </el-empty>
       </div>
     </div>
-    
+
     <!-- 错误状态 -->
     <div v-if="error" class="error-container">
       <el-alert
@@ -86,10 +86,10 @@
 </template>
 
 <script setup lang="ts">
-import { VueOfficePdf } from '@vue-office/pdf'
-import { VueOfficeDocx } from '@vue-office/docx'
-import { VueOfficeXlsx } from '@vue-office/excel'
-import { VueOfficePptx } from '@vue-office/pptx'
+import VueOfficePdf from '@vue-office/pdf'
+import VueOfficeDocx from '@vue-office/docx'
+import VueOfficeXlsx from '@vue-office/excel'
+import VueOfficePptx from '@vue-office/pptx'
 import { Icon } from '@/components/Icon'
 
 // 定义组件属性
@@ -142,12 +142,57 @@ const isPptFile = computed(() => {
   return isFileType(props.src, ['ppt', 'pptx'])
 })
 
+// 新增：综合判断出的文件类型
+const detectedType = computed(() => {
+  if (isPdfFile.value) return 'PDF'
+  if (isWordFile.value) return 'Word'
+  if (isExcelFile.value) return 'Excel'
+  if (isPptFile.value) return 'PowerPoint'
+  return '其他'
+})
+
+// 提取扩展名（最后一个 '.' 到 '?' 或结束位置之间）
+const getFileExtension = (url: string): string => {
+  if (!url) return ''
+  const noHash = url.split('#')[0]
+  const beforeQuery = noHash.split('?')[0]
+  const lastSlash = beforeQuery.lastIndexOf('/')
+  const filename = lastSlash >= 0 ? beforeQuery.substring(lastSlash + 1) : beforeQuery
+  const lastDot = filename.lastIndexOf('.')
+  if (lastDot < 0) return ''
+  return filename.substring(lastDot + 1).toLowerCase()
+}
+
+// 标准化 URL（去除查询参数和 hash）
+const getNormalizedUrl = (url: string): string => {
+  if (!url) return ''
+  const noHash = url.split('#')[0]
+  return noHash.split('?')[0]
+}
+
 // 判断文件类型
 const isFileType = (url: string, extensions: string[]): boolean => {
   if (!url) return false
-  const lowerUrl = url.toLowerCase()
-  return extensions.some(ext => lowerUrl.endsWith(`.${ext}`))
+  const ext = getFileExtension(url)
+  return !!ext && extensions.includes(ext)
 }
+
+// 综合调试信息
+const debugInfo = computed(() => {
+  return {
+    src: props.src,
+    normalizedUrl: getNormalizedUrl(props.src),
+    fileName: fileName.value,
+    extension: getFileExtension(props.src),
+    type: detectedType.value,
+    width: props.width,
+    height: props.height,
+    isPdf: isPdfFile.value,
+    isWord: isWordFile.value,
+    isExcel: isExcelFile.value,
+    isPpt: isPptFile.value
+  }
+})
 
 // 从URL中获取文件名
 const getFileNameFromUrl = (url: string): string => {
@@ -157,7 +202,8 @@ const getFileNameFromUrl = (url: string): string => {
     const pathname = urlObj.pathname
     return pathname.substring(pathname.lastIndexOf('/') + 1) || '未知文件'
   } catch {
-    return url.substring(url.lastIndexOf('/') + 1) || '未知文件'
+    const raw = url.substring(url.lastIndexOf('/') + 1)
+    return raw.split('?')[0] || '未知文件'
   }
 }
 
@@ -166,6 +212,7 @@ const onRendered = () => {
   loading.value = false
   error.value = ''
   emit('rendered')
+  console.log('[FilePreview] 渲染成功', debugInfo.value)
 }
 
 // 渲染错误回调
@@ -173,6 +220,7 @@ const onError = (err: any) => {
   loading.value = false
   error.value = err?.message || '文件预览失败'
   emit('error', err)
+  console.error('[FilePreview] 渲染失败', { ...debugInfo.value, error: error.value })
 }
 
 // 下载文件
@@ -204,6 +252,11 @@ watch(() => props.src, (newUrl) => {
   if (newUrl) {
     loading.value = true
     error.value = ''
+    // 打印完整的调试信息
+    console.group('[FilePreview] 预览信息')
+    console.log('详情', debugInfo.value)
+    console.table(debugInfo.value as any)
+    console.groupEnd()
   }
 }, { immediate: true })
 </script>
@@ -213,15 +266,15 @@ watch(() => props.src, (newUrl) => {
   width: 100%;
   height: 100%;
   position: relative;
-  
+
   .loading-container {
     padding: 20px;
   }
-  
+
   .preview-content {
     width: 100%;
     height: 100%;
-    
+
     .pdf-preview,
     .word-preview,
     .excel-preview,
@@ -232,7 +285,7 @@ watch(() => props.src, (newUrl) => {
       border-radius: 4px;
       overflow: hidden;
     }
-    
+
     .unsupported-file {
       display: flex;
       justify-content: center;
@@ -243,13 +296,13 @@ watch(() => props.src, (newUrl) => {
       border-radius: 4px;
     }
   }
-  
+
   .error-container {
     padding: 20px;
-    
+
     .error-actions {
       margin-top: 16px;
-      
+
       .el-button {
         margin-right: 12px;
       }
@@ -270,4 +323,4 @@ watch(() => props.src, (newUrl) => {
     }
   }
 }
-</style> 
+</style>

@@ -39,8 +39,13 @@
         <el-col :span="12">
           <el-form-item label="状态" prop="status">
             <el-radio-group v-model="formData.status">
-              <el-radio :label="0">禁用</el-radio>
-              <el-radio :label="1">启用</el-radio>
+              <el-radio
+                v-for="item in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+                :key="item.value"
+                :label="item.value"
+              >
+                {{ item.label }}
+              </el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
@@ -76,15 +81,6 @@ import { IEditorConfig } from '@wangeditor/editor'
 import { getAccessToken, getTenantId } from '@/utils/auth'
 
 const formLoading = ref(false) // 表单的加载中
-const categories = ref<any[]>([
-  { value: 'ai-writing', label: 'AI写作' },
-  { value: 'ai-image', label: 'AI绘画' },
-  { value: 'ai-video', label: 'AI视频' },
-  { value: 'ai-audio', label: 'AI音频' },
-  { value: 'ai-code', label: 'AI编程' },
-  { value: 'ai-analysis', label: 'AI分析' }
-]) // 类别列表
-
 // 编辑器配置
 const UPLOAD_URL = import.meta.env.VITE_BASE_URL + import.meta.env.VITE_API_URL + '/infra/file/upload' // 使用通用的文件上传地址
 const editorConfig = {
@@ -130,7 +126,8 @@ const formData = ref<Partial<CaseBaseVO>>({
 const formRules = reactive({
   title: [{ required: true, message: '案例标题不能为空', trigger: 'blur' }],
   categoryCode: [{ required: true, message: '请选择类别', trigger: 'change' }],
-  content: [{ required: true, message: '案例内容不能为空', trigger: 'blur' }]
+  content: [{ required: true, message: '案例内容不能为空', trigger: 'blur' }],
+  status: [{ required: true, message: '请选择状态', trigger: 'change' }]
 })
 const formRef = ref() // 表单 Ref
 
@@ -155,9 +152,10 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    // 设置类别名称
-    formData.value.categoryName = categories.value.find(
-      item => item.value === formData.value.categoryCode
+    // 设置类别名称（基于字典项）
+    const dictOptions = getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)
+    formData.value.categoryName = dictOptions.find(
+      item => String(item.value) === String(formData.value.categoryCode)
     )?.label
 
     if (formData.value.id) {
@@ -182,7 +180,6 @@ const goBack = () => {
 
 /** 初始化 **/
 onMounted(async () => {
-  console.log(getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY),'这是查看结果')
   if (params.id) {
     await getCase(parseInt(params.id as string))
   }

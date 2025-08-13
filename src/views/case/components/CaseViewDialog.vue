@@ -25,9 +25,10 @@
         <h4>案例内容：</h4>
         <div class="content-area">
           <div v-if="caseData.content" class="content-text" v-html="caseData.content"></div>
-          <div v-else-if="caseData.fileUrl" class="text-center">
+          <div v-else-if="caseData.pdfUrl" class="text-center">
+            <iframe class="pdf-preview" :src="caseData.pdfUrl"></iframe>
             <FilePreview
-              :src="caseData.fileUrl"
+              :src="caseData.pdfUrl"
               :file-name="caseData.title"
               width="100%"
               height="600px"
@@ -66,10 +67,46 @@ const caseData = ref<Partial<CaseBaseVO>>({
   type: '',
   content: '',
   fileUrl: '',
+  pdfUrl: '',
   status: 0,
   createBy: '',
   createTime: ''
 })
+
+// 提取扩展名（最后一个 '.' 到 '?' 或结束位置之间）
+const getFileExtension = (url: string): string => {
+  if (!url) return ''
+  const noHash = url.split('#')[0]
+  const beforeQuery = noHash.split('?')[0]
+  const lastDot = beforeQuery.lastIndexOf('.')
+  if (lastDot < 0) return ''
+  return beforeQuery.substring(lastDot + 1).toLowerCase()
+}
+
+const detectTypeByExtension = (ext: string): string => {
+  if (!ext) return '其他'
+  if (['pdf'].includes(ext)) return 'PDF'
+  if (['doc', 'docx'].includes(ext)) return 'Word'
+  if (['xls', 'xlsx'].includes(ext)) return 'Excel'
+  if (['ppt', 'pptx'].includes(ext)) return 'PowerPoint'
+  return '其他'
+}
+
+const previewInfo = computed(() => {
+  const src = caseData.value.pdfUrl || caseData.value.fileUrl || ''
+  const fileName = caseData.value.title || ''
+  const extension = getFileExtension(src)
+  const type = detectTypeByExtension(extension)
+  return { src, fileName, extension, type }
+})
+
+watch([dialogVisible, previewInfo], ([visible]) => {
+  if (visible && previewInfo.value.src) {
+    console.group('[CaseViewDialog] 传入 FilePreview 信息')
+    console.log('props', previewInfo.value)
+    console.groupEnd()
+  }
+}, { immediate: true, deep: true })
 
 /** 打开弹窗 */
 const open = async (row: CaseBaseVO) => {
@@ -78,7 +115,7 @@ const open = async (row: CaseBaseVO) => {
   try {
     // 处理标签数据
     const labelArray = row.label ? row.label.split('，').filter(Boolean) : []
-    caseData.value = { ...row, labelArray, fileUrl: row.fileUrl } // 赋值 fileUrl
+    caseData.value = { ...row, labelArray, fileUrl: row.fileUrl, pdfUrl: row.pdfUrl } // 赋值 fileUrl和pdfUrl
   } finally {
     loading.value = false
   }
@@ -86,17 +123,17 @@ const open = async (row: CaseBaseVO) => {
 
 /** 文件渲染成功回调 */
 const onFileRendered = () => {
-  console.log('文件预览成功')
+  console.log('文件预览成功', previewInfo.value)
 }
 
 /** 文件渲染错误回调 */
 const onFileError = (error: any) => {
-  console.error('文件预览失败:', error)
+  console.error('文件预览失败:', error, previewInfo.value)
 }
 
 /** 文件下载回调 */
 const onFileDownload = (data: { url: string; fileName: string }) => {
-  console.log('文件下载:', data)
+  console.log('文件下载:', data, previewInfo.value)
 }
 
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗
