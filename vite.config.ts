@@ -11,7 +11,6 @@ function pathResolve(dir: string) {
     return resolve(root, '.', dir)
 }
 
-// https://vitejs.dev/config/
 export default ({command, mode}: ConfigEnv): UserConfig => {
     let env = {} as any
     const isBuild = command === 'build'
@@ -21,7 +20,7 @@ export default ({command, mode}: ConfigEnv): UserConfig => {
         env = loadEnv(mode, root)
     }
     return {
-        base: env.VITE_BASE_PATH,
+        base: env.VITE_BASE_PATH || '/',
         root: root,
         // 服务端渲染
         server: {
