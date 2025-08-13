@@ -154,9 +154,10 @@ const submitForm = async () => {
   try {
     // 设置类别名称（基于字典项）
     const dictOptions = getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)
-    formData.value.categoryName = dictOptions.find(
+    const matchedCategory = dictOptions.find(
       item => String(item.value) === String(formData.value.categoryCode)
-    )?.label
+    )
+    formData.value.categoryName = matchedCategory ? matchedCategory.label : ''
 
     if (formData.value.id) {
       await CaseApi.updateCaseBase(formData.value as CaseBaseVO)

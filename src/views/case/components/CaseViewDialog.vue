@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { DICT_TYPE } from '@/utils/dict'
+import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import type { CaseBaseVO } from '@/api/AIGC/case/caseManagement'
 import { formatDate } from '@/utils/formatTime'
 
@@ -114,7 +114,10 @@ const open = async (row: CaseBaseVO) => {
   try {
     // 处理标签数据
     const labelArray = row.label ? row.label.split('，').filter(Boolean) : []
-    caseData.value = { ...row, labelArray, fileUrl: row.fileUrl, pdfUrl: row.pdfUrl } // 赋值 fileUrl和pdfUrl
+    // 计算类别名称
+    const dictOptions = getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)
+    const categoryName = dictOptions.find(item => String(item.value) === String(row.categoryCode))?.label || ''
+    caseData.value = { ...row, labelArray, fileUrl: row.fileUrl, pdfUrl: row.pdfUrl, categoryName }
   } finally {
     loading.value = false
   }

@@ -79,14 +79,6 @@ const formRules = reactive({
   status: [{ required: true, message: '请选择状态', trigger: 'change' }]
 })
 const formRef = ref() // 表单 Ref
-const categories = ref<any[]>([
-  { value: 'ai-writing', label: 'AI写作' },
-  { value: 'ai-image', label: 'AI绘画' },
-  { value: 'ai-video', label: 'AI视频' },
-  { value: 'ai-audio', label: 'AI音频' },
-  { value: 'ai-code', label: 'AI编程' },
-  { value: 'ai-analysis', label: 'AI分析' }
-]) // 类别列表
 
 /** 打开弹窗（新增） */
 const open = async () => {
@@ -119,10 +111,12 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    // 设置类别名称
-    formData.value.categoryName = categories.value.find(
-      item => item.value === formData.value.categoryCode
-    )?.label
+    // 设置类别名称（基于字典项）
+    const dictOptions = getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)
+    const matchedCategory = dictOptions.find(
+      item => String(item.value) === String(formData.value.categoryCode)
+    )
+    formData.value.categoryName = matchedCategory ? matchedCategory.label : ''
 
     if (isEdit.value) {
       await CaseApi.updateCaseBase(formData.value as CaseBaseVO)
