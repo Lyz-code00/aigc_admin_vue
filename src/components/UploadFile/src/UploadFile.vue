@@ -26,7 +26,7 @@
       </el-button>
       <template v-if="isShowTip" #tip>
         <div style="font-size: 8px">
-          大小不超过 <b style="color: #f56c6c">{{ fileSize }}MB</b>
+          大小不超过 <b style="color: #f56c6c">{{ fileSize }}MB</b>, 格式为 <b style="color: #f56c6c">{{ fileType.join('/') }}</b> 的文件
         </div>
         <div style="font-size: 8px">
           格式为 <b style="color: #f56c6c">{{ fileType.join('/') }}</b> 的文件

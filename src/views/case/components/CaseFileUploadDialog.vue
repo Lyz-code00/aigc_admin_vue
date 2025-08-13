@@ -38,7 +38,7 @@
         <UploadFile
           v-model="formData.fileUrl"
           :limit="1"
-          :file-type="['doc', 'docx', 'pdf', 'doc', 'ppt']"
+          :file-type="['docx','pdf','ppt']"
           :file-size="50"
           :is-show-tip="true"
         />

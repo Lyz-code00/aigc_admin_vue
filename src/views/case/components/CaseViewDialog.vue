@@ -25,10 +25,9 @@
         <h4>案例内容：</h4>
         <div class="content-area">
           <div v-if="caseData.content" class="content-text" v-html="caseData.content"></div>
-          <div v-else-if="caseData.pdfUrl" class="text-center">
-            <iframe class="pdf-preview" :src="caseData.pdfUrl"></iframe>
+          <div v-else-if="caseData.fileUrl" class="text-center">
             <FilePreview
-              :src="caseData.pdfUrl"
+              :src="caseData.fileUrl"
               :file-name="caseData.title"
               width="100%"
               height="600px"
@@ -156,10 +155,11 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
   max-width: 100%;
   height: auto;
 }
-
-.pdf-preview {
-  width: 100%;
-  height: 600px;
-  border: none;
+:deep(.docx-wrapper) {
+  background: none;
+}
+:deep(.docx) {
+  background: none !important;
+  box-shadow: none !important;
 }
 </style>
