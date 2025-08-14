@@ -486,10 +486,15 @@
 
       submitting.value = true
 
+      // 依据字典项为 typeName 赋值
+      const matchedType = getStrDictOptions(DICT_TYPE.TRAINING_RESOURCE_CATEGORY).find(item => String(item.value) === String(resourceForm.typeCode))
+      const typeName = matchedType ? matchedType.label : ''
+
       // 准备提交的数据
       const submitData = {
         name: resourceForm.name,
         typeCode: resourceForm.typeCode,
+        typeName: typeName,
         content: resourceForm.content,
         analysis: resourceForm.analysis,
         scoringStandard: resourceForm.scoringStandard,
