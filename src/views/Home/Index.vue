@@ -11,48 +11,74 @@
       <div class="metric-card">
         <div class="metric-icon">
           <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-            <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+            <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z" />
           </svg>
         </div>
         <div class="metric-content">
           <div class="metric-label">数据集总数</div>
-          <count-to class="metric-number" :start-val="0" :end-val="totalMetrics.datasets" :duration="2600" />
+          <count-to
+            class="metric-number"
+            :start-val="0"
+            :end-val="totalMetrics.datasets"
+            :duration="2600"
+          />
           <span class="unit">个</span>
         </div>
       </div>
       <div class="metric-card">
         <div class="metric-icon">
           <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+            />
           </svg>
         </div>
         <div class="metric-content">
           <div class="metric-label">模型总数</div>
-          <count-to class="metric-number" :start-val="0" :end-val="totalMetrics.models" :duration="2600" />
+          <count-to
+            class="metric-number"
+            :start-val="0"
+            :end-val="totalMetrics.models"
+            :duration="2600"
+          />
           <span class="unit">个</span>
         </div>
       </div>
       <div class="metric-card">
         <div class="metric-icon">
           <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-            <path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/>
+            <path
+              d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"
+            />
           </svg>
         </div>
         <div class="metric-content">
           <div class="metric-label">调用次数</div>
-          <count-to class="metric-number" :start-val="0" :end-val="totalMetrics.calls" :duration="2600" />
+          <count-to
+            class="metric-number"
+            :start-val="0"
+            :end-val="totalMetrics.calls"
+            :duration="2600"
+          />
           <span class="unit">次</span>
         </div>
       </div>
       <div class="metric-card">
         <div class="metric-icon">
           <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-            <path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/>
+            <path
+              d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"
+            />
           </svg>
         </div>
         <div class="metric-content">
           <div class="metric-label">知识库数量</div>
-          <count-to class="metric-number" :start-val="0" :end-val="totalMetrics.knowledge" :duration="2600" />
+          <count-to
+            class="metric-number"
+            :start-val="0"
+            :end-val="totalMetrics.knowledge"
+            :duration="2600"
+          />
           <span class="unit">个</span>
         </div>
       </div>
@@ -77,12 +103,12 @@
               </div>
               <div class="token-details">
                 <div class="token-item">
-                  <i class="el-icon-circle-check" style="color: #67C23A; margin-right: 4px;"></i>
+                  <i class="el-icon-circle-check" style="color: #67c23a; margin-right: 4px"></i>
                   <span class="label">已使用</span>
                   <span class="value">{{ formatNumber(tokenData.used) }}</span>
                 </div>
                 <div class="token-item">
-                  <i class="el-icon-warning" style="color: #E6A23C; margin-right: 4px;"></i>
+                  <i class="el-icon-warning" style="color: #e6a23c; margin-right: 4px"></i>
                   <span class="label">剩余可用</span>
                   <span class="value">{{ formatNumber(tokenData.remaining) }}</span>
                 </div>
@@ -107,19 +133,45 @@
                 <echart :options="modalityPieOptions" :height="200" />
               </div>
               <div class="modality-legend">
-                <div v-for="(item, index) in tokenModalityData" :key="index" class="modality-legend-item">
-                  <div class="color-dot" :style="{backgroundColor: item.color}"></div>
+                <div
+                  v-for="(item, index) in tokenModalityData"
+                  :key="index"
+                  class="modality-legend-item"
+                >
+                  <div class="color-dot" :style="{ backgroundColor: item.color }"></div>
                   <div class="modality-info">
                     <div class="modality-name">
-                      <i v-if="item.name === '文本'" class="el-icon-document" style="margin-right: 4px;"></i>
-                      <i v-else-if="item.name === '图片'" class="el-icon-picture" style="margin-right: 4px;"></i>
-                      <i v-else-if="item.name === '音频'" class="el-icon-microphone" style="margin-right: 4px;"></i>
-                      <i v-else-if="item.name === '视频'" class="el-icon-video-camera" style="margin-right: 4px;"></i>
+                      <i
+                        v-if="item.name === '文本'"
+                        class="el-icon-document"
+                        style="margin-right: 4px"
+                      ></i>
+                      <i
+                        v-else-if="item.name === '图片'"
+                        class="el-icon-picture"
+                        style="margin-right: 4px"
+                      ></i>
+                      <i
+                        v-else-if="item.name === '音频'"
+                        class="el-icon-microphone"
+                        style="margin-right: 4px"
+                      ></i>
+                      <i
+                        v-else-if="item.name === '视频'"
+                        class="el-icon-video-camera"
+                        style="margin-right: 4px"
+                      ></i>
                       {{ item.name }}
                     </div>
-                    <div class="modality-value">{{ formatNumber(item.used) }} / {{ formatNumber(item.total) }}</div>
+                    <div class="modality-value"
+                      >{{ formatNumber(item.used) }} / {{ formatNumber(item.total) }}</div
+                    >
                   </div>
-                  <div class="modality-percent">{{ Math.floor(item.used / item.total * 100) }}%</div>
+                  <div class="modality-percent"
+                    >{{
+                      item.total > 0 ? ((item.used / item.total) * 100).toFixed(2) : '0.00'
+                    }}%</div
+                  >
                 </div>
               </div>
             </div>
@@ -137,7 +189,7 @@
                 <el-radio-group v-model="tokenTrendType" size="small">
                   <el-radio-button label="text">文本</el-radio-button>
                   <el-radio-button label="image">图片</el-radio-button>
-                  <el-radio-button label="audio">音频</el-radio-button>
+                  <el-radio-button label="music">音频</el-radio-button>
                   <el-radio-button label="video">视频</el-radio-button>
                 </el-radio-group>
               </div>
@@ -165,7 +217,7 @@
             </div>
             <div class="tool-jump-legend">
               <div v-for="(item, index) in toolJumpData" :key="index" class="legend-item">
-                <div class="color-dot" :style="{backgroundColor: item.color}"></div>
+                <div class="color-dot" :style="{ backgroundColor: item.color }"></div>
                 <div class="legend-name">{{ item.name }}</div>
                 <div class="legend-value">{{ item.value }}次</div>
               </div>
@@ -200,10 +252,13 @@
                 <span class="rank-number" :class="'rank-' + (index + 1)">{{ index + 1 }}</span>
                 <span class="rank-name">{{ item.name }}</span>
                 <span class="rank-value">{{ formatNumber(item.value) }}次</span>
-                <span class="rank-change" :class="{
-                  'positive': item.change > 0,
-                  'negative': item.change < 0
-                }">
+                <span
+                  class="rank-change"
+                  :class="{
+                    positive: item.change > 0,
+                    negative: item.change < 0
+                  }"
+                >
                   <i v-if="item.change > 0" class="el-icon-top"></i>
                   <i v-else-if="item.change < 0" class="el-icon-bottom"></i>
                   {{ Math.abs(item.change) }}%
@@ -272,7 +327,7 @@
         </el-col>
       </el-row>
     </div>
-    
+
     <!-- 全屏按钮 -->
     <div class="fullscreen-btn" @click="toggleFullScreen">
       <i :class="isFullscreen ? 'el-icon-close' : 'el-icon-full-screen'"></i>
@@ -285,7 +340,12 @@ import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import { EChartsOption } from 'echarts'
 import CountTo from '@/components/CountTo/index.vue'
 import Echart from './components/Echart.vue'
-// import screenfull from 'screenfull'
+import {
+  getTokenTrendApi,
+  getTokenDetailApi,
+  getTokenMonitorApi,
+  getCountApi
+} from '@/api/AIGC/home'
 
 // 格式化大数字展示
 const formatNumber = (num: number) => {
@@ -319,10 +379,10 @@ onUnmounted(() => {
 
 // 总体指标数据
 const totalMetrics = reactive({
-  datasets: 128,
-  models: 56,
-  calls: 1236567,
-  knowledge: 108
+  datasets: 0,
+  models: 0,
+  calls: 0,
+  knowledge: 0
 })
 
 // 全屏控制
@@ -339,12 +399,12 @@ const toggleFullScreen = () => {
 
 // =============== Token总量监控 ===============
 const tokenData = reactive({
-  total: 900000000,
-  used: 300000000,
-  remaining: 600000000
+  total: 0,
+  used: 0,
+  remaining: 0
 })
 
-const tokenRingOptions = reactive<EChartsOption>({
+const tokenRingOptions = computed(() => ({
   tooltip: {
     trigger: 'item',
     formatter: '{a} <br/>{b}: {c} ({d}%)'
@@ -376,17 +436,17 @@ const tokenRingOptions = reactive<EChartsOption>({
       ]
     }
   ]
-})
+}))
 
 // =============== 多模态Token使用详情 ===============
 const tokenModalityData = reactive([
-  { name: '文本', used: 450000000, total: 900000000, color: '#409EFF' },
-  { name: '图片', used: 15000, total: 30000, color: '#67C23A' },
-  { name: '音频', used: 7500000, total: 15000000, color: '#E6A23C' },
-  { name: '视频', used: 15000, total: 30000, color: '#F56C6C' }
+  { name: '文本', used: 0, total: 0, color: '#409EFF' },
+  { name: '图片', used: 0, total: 0, color: '#67C23A' },
+  { name: '音频', used: 0, total: 0, color: '#E6A23C' },
+  { name: '视频', used: 0, total: 0, color: '#F56C6C' }
 ])
 
-const modalityPieOptions = reactive<EChartsOption>({
+const modalityPieOptions = computed(() => ({
   tooltip: {
     trigger: 'item',
     formatter: '{a} <br/>{b}: {c} ({d}%)'
@@ -398,7 +458,7 @@ const modalityPieOptions = reactive<EChartsOption>({
       radius: ['60%', '85%'],
       avoidLabelOverlap: false,
       label: {
-        show: true,
+        show: false,
         position: 'center',
         formatter: '{d}%',
         fontSize: 24,
@@ -412,14 +472,14 @@ const modalityPieOptions = reactive<EChartsOption>({
           fontWeight: 'bold'
         }
       },
-      data: tokenModalityData.map(item => ({
+      data: tokenModalityData.map((item) => ({
         name: item.name,
         value: item.used,
         itemStyle: { color: item.color }
       }))
     }
   ]
-})
+}))
 
 // =============== Token使用趋势图 ===============
 const tokenTrendType = ref('text')
@@ -455,9 +515,14 @@ const tokenTrendOptions = computed(() => ({
   },
   series: [
     {
-      name: tokenTrendType.value === 'text' ? '文本' : 
-            tokenTrendType.value === 'image' ? '图片' : 
-            tokenTrendType.value === 'audio' ? '音频' : '视频',
+      name:
+        tokenTrendType.value === 'text'
+          ? '文本'
+          : tokenTrendType.value === 'image'
+            ? '图片'
+            : tokenTrendType.value === 'audio'
+              ? '音频'
+              : '视频',
       data: tokenTrendData[tokenTrendType.value],
       type: 'line',
       smooth: true,
@@ -490,7 +555,7 @@ const toolJumpOptions = reactive<EChartsOption>({
       label: {
         show: false
       },
-      data: toolJumpData.map(item => ({
+      data: toolJumpData.map((item) => ({
         name: item.name,
         value: item.value,
         itemStyle: { color: item.color }
@@ -565,7 +630,7 @@ const toolRankOptions = reactive<EChartsOption>({
   },
   yAxis: {
     type: 'category',
-    data: toolRankData.map(item => item.name).reverse(),
+    data: toolRankData.map((item) => item.name).reverse(),
     axisLine: { lineStyle: { color: '#E5E7EB' } },
     axisLabel: { color: '#6B7280' }
   },
@@ -573,13 +638,15 @@ const toolRankOptions = reactive<EChartsOption>({
     {
       name: '使用次数',
       type: 'bar',
-      data: toolRankData.map((item, index) => ({
-        value: item.value,
-        itemStyle: { 
-          color: '#409EFF',
-          borderRadius: [0, 4, 4, 0]
-        }
-      })).reverse()
+      data: toolRankData
+        .map((item, index) => ({
+          value: item.value,
+          itemStyle: {
+            color: '#409EFF',
+            borderRadius: [0, 4, 4, 0]
+          }
+        }))
+        .reverse()
     }
   ]
 })
@@ -614,18 +681,23 @@ const onlineTrendOptions = reactive<EChartsOption>({
       type: 'line',
       smooth: true,
       lineStyle: { width: 3, color: '#409EFF' },
-      areaStyle: { 
+      areaStyle: {
         color: {
           type: 'linear',
           x: 0,
           y: 0,
           x2: 0,
           y2: 1,
-          colorStops: [{
-            offset: 0, color: 'rgba(64,158,255,0.3)'
-          }, {
-            offset: 1, color: 'rgba(64,158,255,0.05)'
-          }]
+          colorStops: [
+            {
+              offset: 0,
+              color: 'rgba(64,158,255,0.3)'
+            },
+            {
+              offset: 1,
+              color: 'rgba(64,158,255,0.05)'
+            }
+          ]
         }
       },
       itemStyle: { color: '#409EFF' }
@@ -703,7 +775,7 @@ const usageDistOptions = reactive<EChartsOption>({
       name: '人数',
       data: [300, 800, 900, 250, 95],
       type: 'bar',
-      itemStyle: { 
+      itemStyle: {
         color: '#67C23A',
         borderRadius: [4, 4, 0, 0]
       }
@@ -749,14 +821,28 @@ const activityHeatOptions = reactive<EChartsOption>({
       name: '活跃度',
       type: 'heatmap',
       data: [
-        [0,0,5],[0,1,10],[0,2,15],
-        [1,0,8],[1,1,12],[1,2,18],
-        [2,0,6],[2,1,14],[2,2,20],
-        [3,0,7],[3,1,13],[3,2,19],
-        [4,0,9],[4,1,15],[4,2,21],
-        [5,0,4],[5,1,8],[5,2,12],
-        [6,0,3],[6,1,7],[6,2,11]
-      ].map(item => [item[1], item[0], item[2]]),
+        [0, 0, 5],
+        [0, 1, 10],
+        [0, 2, 15],
+        [1, 0, 8],
+        [1, 1, 12],
+        [1, 2, 18],
+        [2, 0, 6],
+        [2, 1, 14],
+        [2, 2, 20],
+        [3, 0, 7],
+        [3, 1, 13],
+        [3, 2, 19],
+        [4, 0, 9],
+        [4, 1, 15],
+        [4, 2, 21],
+        [5, 0, 4],
+        [5, 1, 8],
+        [5, 2, 12],
+        [6, 0, 3],
+        [6, 1, 7],
+        [6, 2, 11]
+      ].map((item) => [item[1], item[0], item[2]]),
       label: { show: false },
       emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } },
       itemStyle: {
@@ -767,8 +853,53 @@ const activityHeatOptions = reactive<EChartsOption>({
 })
 
 // 初始化数据
-const initData = () => {
-  // 这里可以添加模拟数据定时更新的逻辑
+const initData = async () => {
+  try {
+    // 调用获取Token使用趋势接口
+    const tokenTrendResponse = await getTokenTrendApi({ aiType: 'text' })
+    console.log('Token使用趋势接口返回数据:', tokenTrendResponse)
+
+    // 调用获取多模态Token使用详情接口
+    const tokenDetailResponse = await getTokenDetailApi({})
+    console.log('多模态Token使用详情接口返回数据:', tokenDetailResponse)
+
+    // 根据接口返回的数据更新多模态Token使用详情
+    if (tokenDetailResponse) {
+      tokenModalityData[0].used = tokenDetailResponse.tokenTextUsedCount || 0
+      tokenModalityData[0].total = tokenDetailResponse.tokenTextCount || 0
+      tokenModalityData[1].used = tokenDetailResponse.tokenImageUsedCount || 0
+      tokenModalityData[1].total = tokenDetailResponse.tokenImageCount || 0
+      tokenModalityData[2].used = tokenDetailResponse.tokenMusicUsedCount || 0
+      tokenModalityData[2].total = tokenDetailResponse.tokenMusicCount || 0
+      tokenModalityData[3].used = tokenDetailResponse.tokenVideoUsedCount || 0
+      tokenModalityData[3].total = tokenDetailResponse.tokenVideoCount || 0
+    }
+
+    // 调用获取Token数量监控接口
+    const tokenMonitorResponse = await getTokenMonitorApi({})
+    console.log('Token数量监控接口返回数据:', tokenMonitorResponse)
+
+    // 根据接口返回的数据更新Token监控数据
+    if (tokenMonitorResponse && Array.isArray(tokenMonitorResponse)) {
+      tokenData.total = tokenMonitorResponse[0] || 0
+      tokenData.used = tokenMonitorResponse[1] || 0
+      tokenData.remaining = tokenMonitorResponse[2] || 0
+    }
+
+    // 调用获取顶部数据统计数量接口
+    const countResponse = await getCountApi({})
+    console.log('顶部数据统计数量接口返回数据:', countResponse)
+
+    // 根据接口返回的数据更新顶部指标
+    if (countResponse && Array.isArray(countResponse)) {
+      totalMetrics.datasets = countResponse[0] || 0
+      totalMetrics.models = countResponse[1] || 0
+      totalMetrics.calls = countResponse[2] || 0
+      totalMetrics.knowledge = countResponse[3] || 0
+    }
+  } catch (error) {
+    console.error('接口调用失败:', error)
+  }
 }
 </script>
 
@@ -776,7 +907,7 @@ const initData = () => {
 .big-screen {
   width: 100%;
   min-height: 100vh;
-  background-color: #F5F8FB;
+  background-color: #f5f8fb;
   position: relative;
   padding: 20px;
 }
@@ -791,12 +922,12 @@ const initData = () => {
 .title {
   font-size: 26px;
   font-weight: 600;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 .date-time {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
 }
 
 /* 顶部指标卡片 */
@@ -808,18 +939,18 @@ const initData = () => {
 
 .metric-card {
   flex: 1;
-  background: #FFFFFF;
+  background: #ffffff;
   border-radius: 12px;
   padding: 20px;
   display: flex;
   align-items: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   transition: all 0.3s ease;
 }
 
 .metric-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 .metric-icon {
@@ -839,23 +970,23 @@ const initData = () => {
 }
 
 .metric-card:nth-child(1) .metric-icon {
-  background: #E8F4FD;
-  color: #409EFF;
+  background: #e8f4fd;
+  color: #409eff;
 }
 
 .metric-card:nth-child(2) .metric-icon {
-  background: #F0F9FF;
-  color: #67C23A;
+  background: #f0f9ff;
+  color: #67c23a;
 }
 
 .metric-card:nth-child(3) .metric-icon {
-  background: #FEF3C7;
-  color: #E6A23C;
+  background: #fef3c7;
+  color: #e6a23c;
 }
 
 .metric-card:nth-child(4) .metric-icon {
-  background: #FEE2E2;
-  color: #F56C6C;
+  background: #fee2e2;
+  color: #f56c6c;
 }
 
 .metric-content {
@@ -864,35 +995,35 @@ const initData = () => {
 
 .metric-label {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
   margin-bottom: 4px;
 }
 
 .metric-number {
   font-size: 28px;
   font-weight: 600;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 .unit {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
   margin-left: 4px;
 }
 
 /* 数据卡片 */
 .data-card {
-  background: #FFFFFF;
+  background: #ffffff;
   border-radius: 12px;
   padding: 24px;
   height: 100%;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   transition: all 0.3s ease;
 }
 
 .data-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 .card-header {
@@ -905,7 +1036,7 @@ const initData = () => {
 .card-title {
   font-size: 18px;
   font-weight: 600;
-  color: #1F2937;
+  color: #1f2937;
   display: flex;
   align-items: center;
 }
@@ -913,7 +1044,7 @@ const initData = () => {
 .icon-prefix {
   margin-right: 8px;
   font-size: 20px;
-  color: #409EFF;
+  color: #409eff;
 }
 
 .mt-24 {
@@ -935,7 +1066,7 @@ const initData = () => {
 .big-number {
   font-size: 36px;
   font-weight: 700;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 .token-details {
@@ -953,14 +1084,14 @@ const initData = () => {
 
 .token-item .label {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
   margin-bottom: 4px;
 }
 
 .token-item .value {
   font-size: 16px;
   font-weight: 600;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 /* 多模态Token使用详情 */
@@ -985,13 +1116,13 @@ const initData = () => {
   display: flex;
   align-items: center;
   padding: 10px;
-  background: #F9FAFB;
+  background: #f9fafb;
   border-radius: 8px;
   transition: all 0.3s ease;
 }
 
 .modality-legend-item:hover {
-  background: #F3F4F6;
+  background: #f3f4f6;
   transform: translateX(4px);
 }
 
@@ -1003,19 +1134,19 @@ const initData = () => {
 .modality-name {
   font-size: 14px;
   font-weight: 500;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 .modality-value {
   font-size: 12px;
-  color: #6B7280;
+  color: #6b7280;
   margin-top: 2px;
 }
 
 .modality-percent {
   font-size: 18px;
   font-weight: 600;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 /* 工具跳转统计 */
@@ -1039,12 +1170,12 @@ const initData = () => {
 .legend-name {
   flex: 1;
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
 }
 
 .legend-value {
   font-weight: 600;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 /* 热门工具排行 */
@@ -1057,13 +1188,13 @@ const initData = () => {
   align-items: center;
   margin-bottom: 16px;
   padding: 12px;
-  background: #F9FAFB;
+  background: #f9fafb;
   border-radius: 8px;
   transition: all 0.3s ease;
 }
 
 .rank-item:hover {
-  background: #F3F4F6;
+  background: #f3f4f6;
 }
 
 .rank-number {
@@ -1079,36 +1210,36 @@ const initData = () => {
 }
 
 .rank-1 {
-  background: #FFD700;
-  color: #FFFFFF;
+  background: #ffd700;
+  color: #ffffff;
 }
 
 .rank-2 {
-  background: #C0C0C0;
-  color: #FFFFFF;
+  background: #c0c0c0;
+  color: #ffffff;
 }
 
 .rank-3 {
-  background: #CD7F32;
-  color: #FFFFFF;
+  background: #cd7f32;
+  color: #ffffff;
 }
 
 .rank-number:not(.rank-1):not(.rank-2):not(.rank-3) {
-  background: #E5E7EB;
-  color: #6B7280;
+  background: #e5e7eb;
+  color: #6b7280;
 }
 
 .rank-name {
   flex: 1;
   font-size: 14px;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 .rank-value {
   width: 80px;
   text-align: right;
   font-weight: 600;
-  color: #1F2937;
+  color: #1f2937;
 }
 
 .rank-change {
@@ -1121,23 +1252,23 @@ const initData = () => {
 }
 
 .positive {
-  color: #10B981;
+  color: #10b981;
 }
 
 .negative {
-  color: #EF4444;
+  color: #ef4444;
 }
 
 /* 活跃度分析 */
 .label {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
 }
 
 .sub-title {
   font-size: 14px;
   margin-bottom: 12px;
-  color: #6B7280;
+  color: #6b7280;
   font-weight: 500;
 }
 
@@ -1148,25 +1279,25 @@ const initData = () => {
   right: 24px;
   width: 48px;
   height: 48px;
-  background-color: #FFFFFF;
+  background-color: #ffffff;
   border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
   z-index: 100;
 }
 
 .fullscreen-btn:hover {
   transform: scale(1.1);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 }
 
 .fullscreen-btn i {
   font-size: 20px;
-  color: #6B7280;
+  color: #6b7280;
 }
 
 /* 适配移动端 */
@@ -1174,12 +1305,12 @@ const initData = () => {
   .metrics-row {
     flex-wrap: wrap;
   }
-  
+
   .metric-card {
     flex: 1 1 calc(50% - 12px);
     min-width: 0;
   }
-  
+
   .el-col {
     margin-bottom: 24px;
   }

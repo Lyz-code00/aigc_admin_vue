@@ -29,9 +29,13 @@ const resizeChart = () => {
   }
 }
 
-watch(() => props.options, () => {
-  renderChart()
-}, { deep: true })
+watch(
+  () => props.options,
+  () => {
+    renderChart()
+  },
+  { deep: true }
+)
 
 onMounted(() => {
   renderChart()
@@ -45,4 +49,4 @@ onUnmounted(() => {
   }
   window.removeEventListener('resize', resizeChart)
 })
-</script> 
+</script>
