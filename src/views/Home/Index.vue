@@ -187,10 +187,10 @@
               </span>
               <div class="card-toolbar">
                 <el-radio-group v-model="tokenTrendType" size="small">
-                  <el-radio-button label="text">文本</el-radio-button>
-                  <el-radio-button label="image">图片</el-radio-button>
-                  <el-radio-button label="music">音频</el-radio-button>
-                  <el-radio-button label="video">视频</el-radio-button>
+                  <el-radio-button label="文本" value="text" />
+                  <el-radio-button label="图片" value="image" />
+                  <el-radio-button label="音频" value="music" />
+                  <el-radio-button label="视频" value="video" />
                 </el-radio-group>
               </div>
             </div>
@@ -336,7 +336,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, computed, watch } from 'vue'
 import { EChartsOption } from 'echarts'
 import CountTo from '@/components/CountTo/index.vue'
 import Echart from './components/Echart.vue'
@@ -484,12 +484,28 @@ const modalityPieOptions = computed(() => ({
 // =============== Token使用趋势图 ===============
 const tokenTrendType = ref('text')
 const tokenTrendData = reactive({
-  text: [120, 132, 101, 134, 90, 230, 210],
-  image: [60, 72, 81, 84, 70, 30, 50],
-  audio: [80, 92, 91, 94, 80, 130, 120],
-  video: [40, 32, 31, 34, 30, 50, 40]
+  text: [],
+  image: [],
+  audio: [],
+  video: []
 })
 const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+
+// 监听 tokenTrendType 变化，调用接口获取数据
+watch(tokenTrendType, async (newType) => {
+  try {
+    // 调用获取Token使用趋势接口
+    const response = await getTokenTrendApi({ aiType: newType })
+    console.log('Token使用趋势接口返回数据:', response)
+    
+    // 更新对应类型的数据
+    if (response && Array.isArray(response)) {
+      tokenTrendData[newType] = response
+    }
+  } catch (error) {
+    console.error('获取Token使用趋势数据失败:', error)
+  }
+})
 
 const tokenTrendOptions = computed(() => ({
   tooltip: {
@@ -858,6 +874,11 @@ const initData = async () => {
     // 调用获取Token使用趋势接口
     const tokenTrendResponse = await getTokenTrendApi({ aiType: 'text' })
     console.log('Token使用趋势接口返回数据:', tokenTrendResponse)
+
+    // 更新Token使用趋势数据
+    if (tokenTrendResponse && Array.isArray(tokenTrendResponse)) {
+      tokenTrendData.text = tokenTrendResponse
+    }
 
     // 调用获取多模态Token使用详情接口
     const tokenDetailResponse = await getTokenDetailApi({})
