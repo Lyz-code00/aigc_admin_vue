@@ -66,7 +66,7 @@
 </template>
 
 <script setup lang="ts">
-import {DICT_TYPE, getIntDictOptions} from "@/utils/dict";
+import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 
 defineOptions({ name: 'CaseForm' })
 
@@ -80,9 +80,10 @@ import { Editor } from '@/components/Editor'
 import { IEditorConfig } from '@wangeditor/editor'
 import { getAccessToken, getTenantId } from '@/utils/auth'
 
-const formLoading = ref(false) // 表单的加载中
+const formLoading = ref(false) // 表单地加载中
 // 编辑器配置
-const UPLOAD_URL = import.meta.env.VITE_BASE_URL + import.meta.env.VITE_API_URL + '/infra/file/upload' // 使用通用的文件上传地址
+const UPLOAD_URL =
+  import.meta.env.VITE_BASE_URL + import.meta.env.VITE_API_URL + '/infra/file/upload' // 使用通用的文件上传地址
 const editorConfig = {
   uploadImgShowBase64: true, // 使用 base64 显示图片
   MENU_CONF: {
@@ -101,11 +102,55 @@ const editorConfig = {
       withCredentials: true,
       timeout: 5 * 1000,
       fieldName: 'file',
+      onFailed(file: File, res: any) {
+        alert(res.message)
+        console.log('onFailed', file, res)
+      },
+      onError(file: File, err: any, res: any) {
+        alert(err.message)
+        console.error('onError', file, err, res)
+      },
       customInsert(res: any, insertFn: (url: string, alt: string, href: string) => void) {
         if (res.code === 0 && res.data) {
           insertFn(res.data, 'image', res.data)
         } else {
           message.error('图片上传失败')
+        }
+      }
+    },
+    uploadVideo: {
+      server: UPLOAD_URL,
+      maxFileSize: 20 * 1024 * 1024, // 20MB
+      maxNumberOfFiles: 5,
+      allowedFileTypes: ['video/*'],
+      headers: {
+        Accept: '*',
+        Authorization: 'Bearer ' + getAccessToken(),
+        'tenant-id': getTenantId()
+      },
+      withCredentials: true,
+      timeout: 15 * 1000,
+      fieldName: 'file',
+      // 上传前校验并友好提示
+     /*  onBeforeUpload(file: File) {
+        console.log(file,'这是上传视频前')
+        const isLt10M = file.size <= 40 * 1024 * 1024
+        console.log(file.size,'文件大小')
+        if (!isLt10M) {
+          message.warning('视频大小不能超过 20MB')
+          return false
+        }
+        return file
+      }, */
+      onError() {
+        message.warning('视频大小不能超过 20MB')
+      },
+      // 将服务端返回的视频 URL 插入到编辑器
+      customInsert(res: any, insertFn: (url: string, alt: string, href: string) => void) {
+        if (res.code === 0 && res.data) {
+          insertFn(res.data, 'mp4', res.data)
+        } else {
+          message.error('视频上传失败')
         }
       }
     }
@@ -135,8 +180,7 @@ const formRef = ref() // 表单 Ref
 const getCase = async (id: number) => {
   formLoading.value = true
   try {
-    const detail = await CaseApi.getCaseBaseDetail(id)
-    formData.value = detail
+    formData.value =  await CaseApi.getCaseBaseDetail(id)
   } catch (error) {
     message.error('获取案例详情失败')
   } finally {
@@ -155,7 +199,7 @@ const submitForm = async () => {
     // 设置类别名称（基于字典项）
     const dictOptions = getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)
     const matchedCategory = dictOptions.find(
-      item => String(item.value) === String(formData.value.categoryCode)
+      (item) => String(item.value) === String(formData.value.categoryCode)
     )
     formData.value.categoryName = matchedCategory ? matchedCategory.label : ''
 
@@ -188,7 +232,7 @@ onMounted(async () => {
 </script>
 <style>
 .border-solid {
-    border-style: solid;
-    color: #999;
+  border-style: solid;
+  color: #999;
 }
 </style>

@@ -8,7 +8,7 @@ export interface CaseBaseVO {
   type: string // 类型
   fileUrl: string // 文件下载路径
   pdfUrl: string // 文件预览路径
-  status: string
+  status: number
   categoryCode: string // 类别编码
   categoryName: string // 类别名称
   label: string // 标签
