@@ -1,5 +1,4 @@
 <template>
-
   <el-row :gutter="20">
     <!-- 左侧部门树 -->
     <el-col :span="4" :xs="24">
@@ -75,6 +74,7 @@
               type="warning"
               plain
               @click="handleImport"
+              :disabled="!queryParams.deptId"
               v-hasPermi="['system:user:import']"
             >
               <Icon icon="ep:upload" /> 导入
@@ -94,9 +94,25 @@
       <ContentWrap>
         <el-table v-loading="loading" :data="list">
           <el-table-column label="用户编号" align="center" key="id" prop="id" />
-          <el-table-column label="学号" align="center" prop="username" :show-overflow-tooltip="true" />
-          <el-table-column label="姓名" align="center" prop="nickname" :show-overflow-tooltip="true" />
-          <el-table-column label="班级" align="center" key="deptName" prop="deptName" :show-overflow-tooltip="true" />
+          <el-table-column
+            label="学号"
+            align="center"
+            prop="username"
+            :show-overflow-tooltip="true"
+          />
+          <el-table-column
+            label="姓名"
+            align="center"
+            prop="nickname"
+            :show-overflow-tooltip="true"
+          />
+          <el-table-column
+            label="班级"
+            align="center"
+            key="deptName"
+            prop="deptName"
+            :show-overflow-tooltip="true"
+          />
           <el-table-column label="手机号码" align="center" prop="mobile" width="120" />
           <el-table-column label="状态" align="center" key="status">
             <template #default="scope">
