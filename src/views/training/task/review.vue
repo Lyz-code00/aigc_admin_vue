@@ -104,7 +104,7 @@
                   @click="handleDownload(scope.row.content)"
                 >
                   <el-icon><Document /></el-icon>
-                  {{ getFileName(scope.row.content) }}
+                  {{ getFileName(scope.row.resourceName) }}
                 </el-link>
               </div>
             </template>

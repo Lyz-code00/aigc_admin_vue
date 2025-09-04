@@ -303,25 +303,16 @@
           </div>
         </el-col>
         <el-col :span="8">
-          <!-- 学生活跃度分析 -->
+          <!-- 周活跃度热力图 -->
           <div class="data-card">
             <div class="card-header">
               <span class="card-title">
                 <i class="el-icon-data-board icon-prefix"></i>
-                用户活跃度分析
+                周活跃度热力图
               </span>
             </div>
-            <div class="active-users">
-              <div class="big-number">{{ formatNumber(activeData.count) }}</div>
-              <div class="label">活跃用户数量</div>
-            </div>
-            <div class="usage-distribution">
-              <div class="sub-title">使用时长分布</div>
-              <echart :options="usageDistOptions" :height="100" />
-            </div>
             <div class="weekly-activity">
-              <div class="sub-title">周活跃度热力图</div>
-              <echart :options="activityHeatOptions" :height="100" />
+              <echart :options="activityHeatOptions" :height="280" />
             </div>
           </div>
         </el-col>
@@ -330,7 +321,8 @@
 
     <!-- 全屏按钮 -->
     <div class="fullscreen-btn" @click="toggleFullScreen">
-      <i :class="isFullscreen ? 'el-icon-close' : 'el-icon-full-screen'"></i>
+      <Icon icon="zmdi:fullscreen" v-if="!isFullscreen" />
+      <Icon icon="zmdi:fullscreen-exit" v-else />
     </div>
   </div>
 </template>
@@ -344,7 +336,13 @@ import {
   getTokenTrendApi,
   getTokenDetailApi,
   getTokenMonitorApi,
-  getCountApi
+  getCountApi,
+  getToolRecordApi,
+  getToolTrendApi,
+  getHotToolRankApi,
+  getToolSevenActiveTrendApi,
+  getModelDistributionApi,
+  getWeekToolHeatMapApi
 } from '@/api/AIGC/home'
 
 // 格式化大数字展示
@@ -497,7 +495,7 @@ watch(tokenTrendType, async (newType) => {
     // 调用获取Token使用趋势接口
     const response = await getTokenTrendApi({ aiType: newType })
     console.log('Token使用趋势接口返回数据:', response)
-    
+
     // 更新对应类型的数据
     if (response && Array.isArray(response)) {
       tokenTrendData[newType] = response
@@ -550,14 +548,16 @@ const tokenTrendOptions = computed(() => ({
 }))
 
 // =============== 工具跳转统计 ===============
-const toolJumpData = reactive([
-  { name: 'AI写作', value: 1200, color: '#409EFF' },
-  { name: '智能绘图', value: 900, color: '#67C23A' },
-  { name: '语音合成', value: 600, color: '#E6A23C' },
-  { name: '视频生成', value: 300, color: '#F56C6C' }
-])
+const toolJumpData = reactive([])
 
-const toolJumpOptions = reactive<EChartsOption>({
+// 预定义颜色数组
+const toolColors = [
+  '#409EFF', '#67C23A', '#E6A23C', '#F56C6C',
+  '#909399', '#9C27B0', '#FF9800', '#4CAF50',
+  '#2196F3', '#FF5722', '#795548', '#607D8B'
+]
+
+const toolJumpOptions = computed<EChartsOption>(() => ({
   tooltip: {
     trigger: 'item',
     formatter: '{a} <br/>{b}: {c} ({d}%)'
@@ -578,97 +578,128 @@ const toolJumpOptions = reactive<EChartsOption>({
       }))
     }
   ]
-})
+}))
 
 // =============== 工具使用趋势 ===============
-const toolTrendOptions = reactive<EChartsOption>({
-  tooltip: {
-    trigger: 'axis'
-  },
-  legend: {
-    data: ['AI写作', '智能绘图', '语音合成', '视频生成'],
-    textStyle: { color: '#6B7280' },
-    bottom: 0
-  },
-  grid: {
-    left: '3%',
-    right: '4%',
-    bottom: '10%',
-    containLabel: true
-  },
-  xAxis: {
-    type: 'category',
-    data: days,
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280' }
-  },
-  yAxis: {
-    type: 'value',
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280' },
-    splitLine: { lineStyle: { color: '#F3F4F6' } }
-  },
-  series: [
-    { name: 'AI写作', data: [120, 132, 101, 134, 90, 230, 210], type: 'line', smooth: true },
-    { name: '智能绘图', data: [220, 182, 191, 234, 290, 330, 310], type: 'line', smooth: true },
-    { name: '语音合成', data: [150, 232, 201, 154, 190, 330, 410], type: 'line', smooth: true },
-    { name: '视频生成', data: [320, 332, 301, 334, 390, 330, 320], type: 'line', smooth: true }
-  ]
+const toolTrendData = reactive([])
+
+const toolTrendOptions = computed<EChartsOption>(() => {
+  // 从数据中提取工具名称
+  const toolNames = toolTrendData.length > 0 ? Object.keys(toolTrendData[0]) : []
+
+  // 为每个工具生成数据系列
+  const series = toolNames.map((toolName, index) => ({
+    name: toolName,
+    data: toolTrendData.map(dayData => dayData[toolName] || 0),
+    type: 'line',
+    smooth: true,
+    lineStyle: { color: toolColors[index % toolColors.length] },
+    itemStyle: { color: toolColors[index % toolColors.length] }
+  }))
+
+  return {
+    tooltip: {
+      trigger: 'axis'
+    },
+    legend: {
+      data: toolNames,
+      textStyle: { color: '#6B7280' },
+      bottom: 0
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '10%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      data: days,
+      axisLine: { lineStyle: { color: '#E5E7EB' } },
+      axisLabel: { color: '#6B7280' }
+    },
+    yAxis: {
+      type: 'value',
+      axisLine: { lineStyle: { color: '#E5E7EB' } },
+      axisLabel: { color: '#6B7280' },
+      splitLine: { lineStyle: { color: '#F3F4F6' } }
+    },
+    series: series
+  }
 })
 
 // =============== 热门工具排行 ===============
-const toolRankData = reactive([
-  { name: 'AI写作', value: 1200, change: 12 },
-  { name: '智能绘图', value: 900, change: -5 },
-  { name: '语音合成', value: 600, change: 8 },
-  { name: '视频生成', value: 300, change: 0 }
-])
+const toolRankData = reactive([])
 
-const toolRankOptions = reactive<EChartsOption>({
-  tooltip: {
-    trigger: 'axis',
-    axisPointer: {
-      type: 'shadow'
-    }
-  },
-  grid: {
-    left: '3%',
-    right: '4%',
-    bottom: '3%',
-    top: '3%',
-    containLabel: true
-  },
-  xAxis: {
-    type: 'value',
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280' },
-    splitLine: { lineStyle: { color: '#F3F4F6' } }
-  },
-  yAxis: {
-    type: 'category',
-    data: toolRankData.map((item) => item.name).reverse(),
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280' }
-  },
-  series: [
-    {
-      name: '使用次数',
-      type: 'bar',
-      data: toolRankData
-        .map((item, index) => ({
-          value: item.value,
-          itemStyle: {
-            color: '#409EFF',
-            borderRadius: [0, 4, 4, 0]
-          }
-        }))
-        .reverse()
-    }
-  ]
+const toolRankOptions = computed<EChartsOption>(() => {
+  // 按使用次数降序排序
+  const sortedData = [...toolRankData].sort((a, b) => b.value - a.value)
+
+  return {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'shadow'
+      }
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      top: '3%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'value',
+      axisLine: { lineStyle: { color: '#E5E7EB' } },
+      axisLabel: { color: '#6B7280' },
+      splitLine: { lineStyle: { color: '#F3F4F6' } }
+    },
+    yAxis: {
+      type: 'category',
+      data: sortedData.map((item) => item.name).reverse(),
+      axisLine: { lineStyle: { color: '#E5E7EB' } },
+      axisLabel: { color: '#6B7280' }
+    },
+    series: [
+      {
+        name: '使用次数',
+        type: 'bar',
+        data: sortedData
+          .map((item, index) => ({
+            value: item.value,
+            itemStyle: {
+              color: toolColors[index % toolColors.length],
+              borderRadius: [0, 4, 4, 0]
+            }
+          }))
+          .reverse()
+      }
+    ]
+  }
 })
 
 // =============== 近7天活跃趋势 ===============
-const onlineTrendOptions = reactive<EChartsOption>({
+const activeTrendData = reactive([])
+const activeTrendDates = reactive([])
+
+// 生成近7天的日期标签
+const generateRecentDates = () => {
+  const dates = []
+  const today = new Date()
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date(today)
+    date.setDate(date.getDate() - i)
+    const month = date.getMonth() + 1
+    const day = date.getDate()
+    dates.push(`${month}月${day}日`)
+  }
+
+  return dates
+}
+
+const onlineTrendOptions = computed<EChartsOption>(() => ({
   tooltip: {
     trigger: 'axis'
   },
@@ -680,7 +711,7 @@ const onlineTrendOptions = reactive<EChartsOption>({
   },
   xAxis: {
     type: 'category',
-    data: ['1月1日', '1月2日', '1月3日', '1月4日', '1月5日', '1月6日', '1月7日'],
+    data: activeTrendDates,
     axisLine: { lineStyle: { color: '#E5E7EB' } },
     axisLabel: { color: '#6B7280' }
   },
@@ -693,7 +724,7 @@ const onlineTrendOptions = reactive<EChartsOption>({
   series: [
     {
       name: '活跃用户',
-      data: [820, 932, 901, 934, 1290, 1330, 1320],
+      data: activeTrendData,
       type: 'line',
       smooth: true,
       lineStyle: { width: 3, color: '#409EFF' },
@@ -719,153 +750,112 @@ const onlineTrendOptions = reactive<EChartsOption>({
       itemStyle: { color: '#409EFF' }
     }
   ]
-})
+}))
 
 // =============== 模型使用分布 ===============
-const modelUsageOptions = reactive<EChartsOption>({
-  tooltip: {
-    trigger: 'axis',
-    axisPointer: {
-      type: 'shadow'
-    }
-  },
-  grid: {
-    left: '3%',
-    right: '4%',
-    bottom: '3%',
-    containLabel: true
-  },
-  xAxis: {
-    type: 'category',
-    data: ['生成式AI', '图像识别', '语音识别', '机器翻译', '应用场景分析'],
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280' }
-  },
-  yAxis: {
-    type: 'value',
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280' },
-    splitLine: { lineStyle: { color: '#F3F4F6' } }
-  },
-  series: [
-    {
-      name: '使用次数',
-      data: [320, 302, 341, 374, 390],
-      type: 'bar',
-      itemStyle: {
-        color: '#409EFF',
-        borderRadius: [4, 4, 0, 0]
-      }
-    }
-  ]
-})
+const modelUsageData = reactive([])
 
-// =============== 学生活跃度分析 ===============
-const activeData = reactive({
-  count: 2345
-})
-
-const usageDistOptions = reactive<EChartsOption>({
-  tooltip: {
-    trigger: 'axis'
-  },
-  grid: {
-    left: '3%',
-    right: '4%',
-    bottom: '3%',
-    top: '3%',
-    containLabel: true
-  },
-  xAxis: {
-    type: 'category',
-    data: ['0-10分钟', '10-30分钟', '30-60分钟', '1-2小时', '2小时以上'],
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280', fontSize: 10 }
-  },
-  yAxis: {
-    type: 'value',
-    show: false
-  },
-  series: [
-    {
-      name: '人数',
-      data: [300, 800, 900, 250, 95],
-      type: 'bar',
-      itemStyle: {
-        color: '#67C23A',
-        borderRadius: [4, 4, 0, 0]
+const modelUsageOptions = computed<EChartsOption>(() => {
+  // 从数据中提取模型名称和使用次数
+  const modelNames = modelUsageData.map(item => item.name)
+  const usageCounts = modelUsageData.map(item => item.value)
+  
+  return {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'shadow'
       }
-    }
-  ]
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      data: modelNames,
+      axisLine: { lineStyle: { color: '#E5E7EB' } },
+      axisLabel: { 
+        color: '#6B7280',
+        rotate: modelNames.length > 5 ? 45 : 0 // 如果模型数量多，旋转标签
+      }
+    },
+    yAxis: {
+      type: 'value',
+      axisLine: { lineStyle: { color: '#E5E7EB' } },
+      axisLabel: { color: '#6B7280' },
+      splitLine: { lineStyle: { color: '#F3F4F6' } }
+    },
+    series: [
+      {
+        name: '使用次数',
+        data: usageCounts,
+        type: 'bar',
+        itemStyle: {
+          color: '#409EFF',
+          borderRadius: [4, 4, 0, 0]
+        }
+      }
+    ]
+  }
 })
 
 // 周活跃度热力图
-const activityHeatOptions = reactive<EChartsOption>({
-  tooltip: {
-    position: 'top'
-  },
-  grid: {
-    height: '60%',
-    top: '10%'
-  },
-  xAxis: {
-    type: 'category',
-    data: ['上午', '下午', '晚上'],
-    splitArea: { show: true },
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280' }
-  },
-  yAxis: {
-    type: 'category',
-    data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
-    splitArea: { show: true },
-    axisLine: { lineStyle: { color: '#E5E7EB' } },
-    axisLabel: { color: '#6B7280' }
-  },
-  visualMap: {
-    min: 0,
-    max: 25,
-    calculable: true,
-    orient: 'horizontal',
-    left: 'center',
-    bottom: '5%',
-    textStyle: { color: '#6B7280' },
-    show: false
-  },
-  series: [
-    {
-      name: '活跃度',
-      type: 'heatmap',
-      data: [
-        [0, 0, 5],
-        [0, 1, 10],
-        [0, 2, 15],
-        [1, 0, 8],
-        [1, 1, 12],
-        [1, 2, 18],
-        [2, 0, 6],
-        [2, 1, 14],
-        [2, 2, 20],
-        [3, 0, 7],
-        [3, 1, 13],
-        [3, 2, 19],
-        [4, 0, 9],
-        [4, 1, 15],
-        [4, 2, 21],
-        [5, 0, 4],
-        [5, 1, 8],
-        [5, 2, 12],
-        [6, 0, 3],
-        [6, 1, 7],
-        [6, 2, 11]
-      ].map((item) => [item[1], item[0], item[2]]),
-      label: { show: false },
-      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } },
-      itemStyle: {
-        borderRadius: 2
+const activityHeatData = reactive([])
+const timeSlots = ['凌晨', '上午', '下午', '晚上']
+const weekDays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+
+const activityHeatOptions = computed<EChartsOption>(() => {
+  return {
+    tooltip: {
+      position: 'top',
+      formatter: function (params: any) {
+        return `${weekDays[params.data[1]]} ${timeSlots[params.data[0]]}<br/>活跃度: ${params.data[2]}`
       }
-    }
-  ]
+    },
+    grid: {
+      height: '60%',
+      top: '10%'
+    },
+    xAxis: {
+      type: 'category',
+      data: timeSlots,
+      splitArea: { show: true },
+      axisLine: { lineStyle: { color: '#E5E7EB' } },
+      axisLabel: { color: '#6B7280' }
+    },
+    yAxis: {
+      type: 'category',
+      data: weekDays,
+      splitArea: { show: true },
+      axisLine: { lineStyle: { color: '#E5E7EB' } },
+      axisLabel: { color: '#6B7280' }
+    },
+    visualMap: {
+      min: 0,
+      max: Math.max(...activityHeatData.map(item => item[2]), 1), // 动态计算最大值
+      calculable: true,
+      orient: 'horizontal',
+      left: 'center',
+      bottom: '5%',
+      textStyle: { color: '#6B7280' },
+      show: false
+    },
+    series: [
+      {
+        name: '活跃度',
+        type: 'heatmap',
+        data: activityHeatData,
+        label: { show: false },
+        emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.5)' } },
+        itemStyle: {
+          borderRadius: 2
+        }
+      }
+    ]
+  }
 })
 
 // 初始化数据
@@ -873,7 +863,6 @@ const initData = async () => {
   try {
     // 调用获取Token使用趋势接口
     const tokenTrendResponse = await getTokenTrendApi({ aiType: 'text' })
-    console.log('Token使用趋势接口返回数据:', tokenTrendResponse)
 
     // 更新Token使用趋势数据
     if (tokenTrendResponse && Array.isArray(tokenTrendResponse)) {
@@ -882,7 +871,6 @@ const initData = async () => {
 
     // 调用获取多模态Token使用详情接口
     const tokenDetailResponse = await getTokenDetailApi({})
-    console.log('多模态Token使用详情接口返回数据:', tokenDetailResponse)
 
     // 根据接口返回的数据更新多模态Token使用详情
     if (tokenDetailResponse) {
@@ -898,7 +886,6 @@ const initData = async () => {
 
     // 调用获取Token数量监控接口
     const tokenMonitorResponse = await getTokenMonitorApi({})
-    console.log('Token数量监控接口返回数据:', tokenMonitorResponse)
 
     // 根据接口返回的数据更新Token监控数据
     if (tokenMonitorResponse && Array.isArray(tokenMonitorResponse)) {
@@ -909,7 +896,6 @@ const initData = async () => {
 
     // 调用获取顶部数据统计数量接口
     const countResponse = await getCountApi({})
-    console.log('顶部数据统计数量接口返回数据:', countResponse)
 
     // 根据接口返回的数据更新顶部指标
     if (countResponse && Array.isArray(countResponse)) {
@@ -917,6 +903,116 @@ const initData = async () => {
       totalMetrics.models = countResponse[1] || 0
       totalMetrics.calls = countResponse[2] || 0
       totalMetrics.knowledge = countResponse[3] || 0
+    }
+
+    // 调用工具跳转记录统计接口
+    const toolRecordResponse = await getToolRecordApi({})
+
+    // 处理工具跳转记录统计数据
+    if (toolRecordResponse && typeof toolRecordResponse === 'object') {
+      // 清空原有数据
+      toolJumpData.splice(0, toolJumpData.length)
+
+      // 将接口返回的对象转换为数组格式，并分配颜色
+      Object.entries(toolRecordResponse).forEach(([name, value], index) => {
+        toolJumpData.push({
+          name: name,
+          value: value as number,
+          color: toolColors[index % toolColors.length]
+        })
+      })
+    }
+
+    // 调用获取本周工具使用趋势接口
+    const toolTrendResponse = await getToolTrendApi({})
+
+    // 处理工具使用趋势数据
+    if (toolTrendResponse && Array.isArray(toolTrendResponse)) {
+      // 清空原有数据
+      toolTrendData.splice(0, toolTrendData.length)
+
+      // 将接口返回的数据推入数组
+      toolTrendResponse.forEach(dayData => {
+        toolTrendData.push(dayData)
+      })
+    }
+
+    // 调用热门工具排行接口
+    const hotToolRankResponse = await getHotToolRankApi({})
+
+    // 处理热门工具排行数据
+    if (hotToolRankResponse && typeof hotToolRankResponse === 'object') {
+      // 清空原有数据
+      toolRankData.splice(0, toolRankData.length)
+
+      // 将接口返回的对象转换为数组格式，并分配颜色
+      Object.entries(hotToolRankResponse).forEach(([name, value], index) => {
+        toolRankData.push({
+          name: name,
+          value: value as number,
+          change: 0 // 由于接口没有返回变化数据，暂时设为0
+        })
+      })
+    }
+
+    // 调用近7天活跃趋势接口
+    const toolSevenActiveTrendResponse = await getToolSevenActiveTrendApi({})
+
+    // 处理近7天活跃趋势数据
+    if (toolSevenActiveTrendResponse && Array.isArray(toolSevenActiveTrendResponse)) {
+      // 清空原有数据
+      activeTrendData.splice(0, activeTrendData.length)
+
+      // 将接口返回的数据推入数组
+      toolSevenActiveTrendResponse.forEach(value => {
+        activeTrendData.push(value)
+      })
+
+      // 生成并设置日期标签
+      const dates = generateRecentDates()
+      activeTrendDates.splice(0, activeTrendDates.length)
+      dates.forEach(date => {
+        activeTrendDates.push(date)
+      })
+    }
+
+    // 调用模型使用分布接口
+    const modelDistributionResponse = await getModelDistributionApi({})
+    console.log('模型使用分布接口返回数据:', modelDistributionResponse)
+
+    // 处理模型使用分布数据
+    if (modelDistributionResponse && typeof modelDistributionResponse === 'object') {
+      // 清空原有数据
+      modelUsageData.splice(0, modelUsageData.length)
+      
+      // 将接口返回的对象转换为数组格式
+      Object.entries(modelDistributionResponse).forEach(([name, value]) => {
+        modelUsageData.push({
+          name: name,
+          value: value as number
+        })
+      })
+    }
+
+    // 调用周使用早中晚热力图接口
+    const weekToolHeatMapResponse = await getWeekToolHeatMapApi({})
+    console.log('周使用早中晚热力图接口返回数据:', weekToolHeatMapResponse)
+
+    // 处理周活跃度热力图数据
+    if (weekToolHeatMapResponse && typeof weekToolHeatMapResponse === 'object') {
+      // 清空原有数据
+      activityHeatData.splice(0, activityHeatData.length)
+      
+      // 将接口返回的数据转换为热力图格式
+      weekDays.forEach((day, dayIndex) => {
+        const dayData = weekToolHeatMapResponse[day]
+        if (dayData) {
+          timeSlots.forEach((timeSlot, timeIndex) => {
+            const value = dayData[timeSlot] || 0
+            activityHeatData.push([timeIndex, dayIndex, value])
+          })
+        }
+      })
     }
   } catch (error) {
     console.error('接口调用失败:', error)
@@ -1207,8 +1303,8 @@ const initData = async () => {
 .rank-item {
   display: flex;
   align-items: center;
-  margin-bottom: 16px;
-  padding: 12px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
   background: #f9fafb;
   border-radius: 8px;
   transition: all 0.3s ease;
@@ -1280,26 +1376,14 @@ const initData = async () => {
   color: #ef4444;
 }
 
-/* 活跃度分析 */
-.label {
-  font-size: 14px;
-  color: #6b7280;
-}
-
-.sub-title {
-  font-size: 14px;
-  margin-bottom: 12px;
-  color: #6b7280;
-  font-weight: 500;
-}
 
 /* 全屏按钮 */
 .fullscreen-btn {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 48px;
-  height: 48px;
+  bottom: 0;
+  right: 40px;
+  width: 40px;
+  height: 40px;
   background-color: #ffffff;
   border-radius: 50%;
   display: flex;
