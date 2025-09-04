@@ -858,152 +858,118 @@ const activityHeatOptions = computed<EChartsOption>(() => {
   }
 })
 
+// 数据处理工具函数
+const updateArrayData = (targetArray: any[], sourceData: any[]) => {
+  targetArray.splice(0, targetArray.length)
+  sourceData.forEach(item => targetArray.push(item))
+}
+
+const updateObjectToArray = (targetArray: any[], sourceObject: any, colorArray?: string[]) => {
+  targetArray.splice(0, targetArray.length)
+  Object.entries(sourceObject).forEach(([name, value], index) => {
+    const item: any = { name, value: value as number }
+    if (colorArray) {
+      item.color = colorArray[index % colorArray.length]
+    }
+    targetArray.push(item)
+  })
+}
+
 // 初始化数据
 const initData = async () => {
   try {
-    // 调用获取Token使用趋势接口
-    const tokenTrendResponse = await getTokenTrendApi({ aiType: 'text' })
+    // 并行调用所有接口
+    const [
+      tokenTrendResponse,
+      tokenDetailResponse,
+      tokenMonitorResponse,
+      countResponse,
+      toolRecordResponse,
+      toolTrendResponse,
+      hotToolRankResponse,
+      toolSevenActiveTrendResponse,
+      modelDistributionResponse,
+      weekToolHeatMapResponse
+    ] = await Promise.all([
+      getTokenTrendApi({ aiType: 'text' }),
+      getTokenDetailApi({}),
+      getTokenMonitorApi({}),
+      getCountApi({}),
+      getToolRecordApi({}),
+      getToolTrendApi({}),
+      getHotToolRankApi({}),
+      getToolSevenActiveTrendApi({}),
+      getModelDistributionApi({}),
+      getWeekToolHeatMapApi({})
+    ])
 
-    // 更新Token使用趋势数据
+    // 处理Token使用趋势数据
     if (tokenTrendResponse && Array.isArray(tokenTrendResponse)) {
       tokenTrendData.text = tokenTrendResponse
     }
 
-    // 调用获取多模态Token使用详情接口
-    const tokenDetailResponse = await getTokenDetailApi({})
-
-    // 根据接口返回的数据更新多模态Token使用详情
+    // 处理多模态Token使用详情
     if (tokenDetailResponse) {
-      tokenModalityData[0].used = tokenDetailResponse.tokenTextUsedCount || 0
-      tokenModalityData[0].total = tokenDetailResponse.tokenTextCount || 0
-      tokenModalityData[1].used = tokenDetailResponse.tokenImageUsedCount || 0
-      tokenModalityData[1].total = tokenDetailResponse.tokenImageCount || 0
-      tokenModalityData[2].used = tokenDetailResponse.tokenMusicUsedCount || 0
-      tokenModalityData[2].total = tokenDetailResponse.tokenMusicCount || 0
-      tokenModalityData[3].used = tokenDetailResponse.tokenVideoUsedCount || 0
-      tokenModalityData[3].total = tokenDetailResponse.tokenVideoCount || 0
-    }
-
-    // 调用获取Token数量监控接口
-    const tokenMonitorResponse = await getTokenMonitorApi({})
-
-    // 根据接口返回的数据更新Token监控数据
-    if (tokenMonitorResponse && Array.isArray(tokenMonitorResponse)) {
-      tokenData.total = tokenMonitorResponse[0] || 0
-      tokenData.used = tokenMonitorResponse[1] || 0
-      tokenData.remaining = tokenMonitorResponse[2] || 0
-    }
-
-    // 调用获取顶部数据统计数量接口
-    const countResponse = await getCountApi({})
-
-    // 根据接口返回的数据更新顶部指标
-    if (countResponse && Array.isArray(countResponse)) {
-      totalMetrics.datasets = countResponse[0] || 0
-      totalMetrics.models = countResponse[1] || 0
-      totalMetrics.calls = countResponse[2] || 0
-      totalMetrics.knowledge = countResponse[3] || 0
-    }
-
-    // 调用工具跳转记录统计接口
-    const toolRecordResponse = await getToolRecordApi({})
-
-    // 处理工具跳转记录统计数据
-    if (toolRecordResponse && typeof toolRecordResponse === 'object') {
-      // 清空原有数据
-      toolJumpData.splice(0, toolJumpData.length)
-
-      // 将接口返回的对象转换为数组格式，并分配颜色
-      Object.entries(toolRecordResponse).forEach(([name, value], index) => {
-        toolJumpData.push({
-          name: name,
-          value: value as number,
-          color: toolColors[index % toolColors.length]
-        })
+      const modalityMapping = [
+        { used: 'tokenTextUsedCount', total: 'tokenTextCount' },
+        { used: 'tokenImageUsedCount', total: 'tokenImageCount' },
+        { used: 'tokenMusicUsedCount', total: 'tokenMusicCount' },
+        { used: 'tokenVideoUsedCount', total: 'tokenVideoCount' }
+      ]
+      modalityMapping.forEach((mapping, index) => {
+        tokenModalityData[index].used = tokenDetailResponse[mapping.used] || 0
+        tokenModalityData[index].total = tokenDetailResponse[mapping.total] || 0
       })
     }
 
-    // 调用获取本周工具使用趋势接口
-    const toolTrendResponse = await getToolTrendApi({})
+    // 处理Token监控数据
+    if (tokenMonitorResponse && Array.isArray(tokenMonitorResponse)) {
+      Object.assign(tokenData, {
+        total: tokenMonitorResponse[0] || 0,
+        used: tokenMonitorResponse[1] || 0,
+        remaining: tokenMonitorResponse[2] || 0
+      })
+    }
+
+    // 处理顶部指标数据
+    if (countResponse && Array.isArray(countResponse)) {
+      Object.assign(totalMetrics, {
+        datasets: countResponse[0] || 0,
+        models: countResponse[1] || 0,
+        calls: countResponse[2] || 0,
+        knowledge: countResponse[3] || 0
+      })
+    }
+
+    // 处理工具跳转记录数据
+    if (toolRecordResponse && typeof toolRecordResponse === 'object') {
+      updateObjectToArray(toolJumpData, toolRecordResponse, toolColors)
+    }
 
     // 处理工具使用趋势数据
     if (toolTrendResponse && Array.isArray(toolTrendResponse)) {
-      // 清空原有数据
-      toolTrendData.splice(0, toolTrendData.length)
-
-      // 将接口返回的数据推入数组
-      toolTrendResponse.forEach(dayData => {
-        toolTrendData.push(dayData)
-      })
+      updateArrayData(toolTrendData, toolTrendResponse)
     }
-
-    // 调用热门工具排行接口
-    const hotToolRankResponse = await getHotToolRankApi({})
 
     // 处理热门工具排行数据
     if (hotToolRankResponse && typeof hotToolRankResponse === 'object') {
-      // 清空原有数据
-      toolRankData.splice(0, toolRankData.length)
-
-      // 将接口返回的对象转换为数组格式，并分配颜色
-      Object.entries(hotToolRankResponse).forEach(([name, value], index) => {
-        toolRankData.push({
-          name: name,
-          value: value as number,
-          change: 0 // 由于接口没有返回变化数据，暂时设为0
-        })
-      })
+      updateObjectToArray(toolRankData, hotToolRankResponse)
     }
-
-    // 调用近7天活跃趋势接口
-    const toolSevenActiveTrendResponse = await getToolSevenActiveTrendApi({})
 
     // 处理近7天活跃趋势数据
     if (toolSevenActiveTrendResponse && Array.isArray(toolSevenActiveTrendResponse)) {
-      // 清空原有数据
-      activeTrendData.splice(0, activeTrendData.length)
-
-      // 将接口返回的数据推入数组
-      toolSevenActiveTrendResponse.forEach(value => {
-        activeTrendData.push(value)
-      })
-
-      // 生成并设置日期标签
-      const dates = generateRecentDates()
-      activeTrendDates.splice(0, activeTrendDates.length)
-      dates.forEach(date => {
-        activeTrendDates.push(date)
-      })
+      updateArrayData(activeTrendData, toolSevenActiveTrendResponse)
+      updateArrayData(activeTrendDates, generateRecentDates())
     }
-
-    // 调用模型使用分布接口
-    const modelDistributionResponse = await getModelDistributionApi({})
-    console.log('模型使用分布接口返回数据:', modelDistributionResponse)
 
     // 处理模型使用分布数据
     if (modelDistributionResponse && typeof modelDistributionResponse === 'object') {
-      // 清空原有数据
-      modelUsageData.splice(0, modelUsageData.length)
-      
-      // 将接口返回的对象转换为数组格式
-      Object.entries(modelDistributionResponse).forEach(([name, value]) => {
-        modelUsageData.push({
-          name: name,
-          value: value as number
-        })
-      })
+      updateObjectToArray(modelUsageData, modelDistributionResponse)
     }
-
-    // 调用周使用早中晚热力图接口
-    const weekToolHeatMapResponse = await getWeekToolHeatMapApi({})
-    console.log('周使用早中晚热力图接口返回数据:', weekToolHeatMapResponse)
 
     // 处理周活跃度热力图数据
     if (weekToolHeatMapResponse && typeof weekToolHeatMapResponse === 'object') {
-      // 清空原有数据
       activityHeatData.splice(0, activityHeatData.length)
-      
-      // 将接口返回的数据转换为热力图格式
       weekDays.forEach((day, dayIndex) => {
         const dayData = weekToolHeatMapResponse[day]
         if (dayData) {
