@@ -552,9 +552,18 @@ const toolJumpData = reactive([])
 
 // 预定义颜色数组
 const toolColors = [
-  '#409EFF', '#67C23A', '#E6A23C', '#F56C6C',
-  '#909399', '#9C27B0', '#FF9800', '#4CAF50',
-  '#2196F3', '#FF5722', '#795548', '#607D8B'
+  '#409EFF',
+  '#67C23A',
+  '#E6A23C',
+  '#F56C6C',
+  '#909399',
+  '#9C27B0',
+  '#FF9800',
+  '#4CAF50',
+  '#2196F3',
+  '#FF5722',
+  '#795548',
+  '#607D8B'
 ]
 
 const toolJumpOptions = computed<EChartsOption>(() => ({
@@ -590,7 +599,7 @@ const toolTrendOptions = computed<EChartsOption>(() => {
   // 为每个工具生成数据系列
   const series = toolNames.map((toolName, index) => ({
     name: toolName,
-    data: toolTrendData.map(dayData => dayData[toolName] || 0),
+    data: toolTrendData.map((dayData) => dayData[toolName] || 0),
     type: 'line',
     smooth: true,
     lineStyle: { color: toolColors[index % toolColors.length] },
@@ -757,9 +766,9 @@ const modelUsageData = reactive([])
 
 const modelUsageOptions = computed<EChartsOption>(() => {
   // 从数据中提取模型名称和使用次数
-  const modelNames = modelUsageData.map(item => item.name)
-  const usageCounts = modelUsageData.map(item => item.value)
-  
+  const modelNames = modelUsageData.map((item) => item.name)
+  const usageCounts = modelUsageData.map((item) => item.value)
+
   return {
     tooltip: {
       trigger: 'axis',
@@ -777,7 +786,7 @@ const modelUsageOptions = computed<EChartsOption>(() => {
       type: 'category',
       data: modelNames,
       axisLine: { lineStyle: { color: '#E5E7EB' } },
-      axisLabel: { 
+      axisLabel: {
         color: '#6B7280',
         rotate: modelNames.length > 5 ? 45 : 0 // 如果模型数量多，旋转标签
       }
@@ -835,7 +844,7 @@ const activityHeatOptions = computed<EChartsOption>(() => {
     },
     visualMap: {
       min: 0,
-      max: Math.max(...activityHeatData.map(item => item[2]), 1), // 动态计算最大值
+      max: Math.max(...activityHeatData.map((item) => item[2]), 1), // 动态计算最大值
       calculable: true,
       orient: 'horizontal',
       left: 'center',
@@ -861,13 +870,18 @@ const activityHeatOptions = computed<EChartsOption>(() => {
 // 数据处理工具函数
 const updateArrayData = (targetArray: any[], sourceData: any[]) => {
   targetArray.splice(0, targetArray.length)
-  sourceData.forEach(item => targetArray.push(item))
+  sourceData.forEach((item) => targetArray.push(item))
 }
 
 const updateObjectToArray = (targetArray: any[], sourceObject: any, colorArray?: string[]) => {
   targetArray.splice(0, targetArray.length)
   Object.entries(sourceObject).forEach(([name, value], index) => {
-    const item: any = { name, value: value as number }
+    const isObject = value !== null && typeof value === 'object'
+    const item: any = {
+      name,
+      value: isObject ? ((value as any).value ?? 0) : (value as number),
+      change: isObject ? ((value as any).change ?? 0) : 0
+    }
     if (colorArray) {
       item.color = colorArray[index % colorArray.length]
     }
@@ -1341,7 +1355,6 @@ const initData = async () => {
 .negative {
   color: #ef4444;
 }
-
 
 /* 全屏按钮 */
 .fullscreen-btn {
