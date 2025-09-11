@@ -72,6 +72,40 @@
                       <div v-if="step.answer" class="student-answer">
                         <b>学生回答：</b><span v-html="step.answer"></span>
                       </div>
+
+                      <el-divider content-position="left">AI 同步</el-divider>
+                      <div
+                        v-if="step.aiInputContent || step.aiOutputContent"
+                        class="ai-sync-section"
+                      >
+                        <div class="ai-row">
+                          <span class="ai-label">提问：</span>
+                          <div class="ai-question">{{ step.aiInputContent || '—' }}</div>
+                        </div>
+
+                        <div class="ai-row">
+                          <span class="ai-label">回答：</span>
+                          <div class="ai-answer">
+                            <template v-if="step.aiType === 'image'">
+                              <img v-if="step.aiOutputContent" :src="step.aiOutputContent" alt="AI 生成图片" />
+                              <span v-else>—</span>
+                            </template>
+                            <template v-else-if="step.aiType === 'video'">
+                              <video v-if="step.aiOutputContent" :src="step.aiOutputContent" controls class="media-video"></video>
+                              <span v-else>—</span>
+                            </template>
+                            <template v-else-if="step.aiType === 'music'">
+                              <audio v-if="step.aiOutputContent" :src="step.aiOutputContent" controls class="media-audio"></audio>
+                              <span v-else>—</span>
+                            </template>
+                            <template v-else>
+                              <div class="text-output">
+                                <span>{{ step.aiOutputContent || '—' }}</span>
+                              </div>
+                            </template>
+                          </div>
+                        </div>
+                      </div>
                     </el-card>
                   </div>
                 </div>
@@ -261,7 +295,10 @@ const formData = ref({
   submitTime: '',
   aiScore: 0,
   userScore: 0,
-  comment: ''
+  comment: '',
+  aiInputContent: '',
+  aiOutputContent: '',
+  aiType: 'text'
 })
 
 const saving = ref(false)
@@ -333,6 +370,9 @@ function addQuickComment(quickCommentText: string) {
     formData.value.comment = quickCommentText
   }
 }
+
+// 判断字符串是否为 URL
+// 不再需要 URL 判断：除 image/video/music 类型外，按纯文本展示
 </script>
 
 <style lang="scss" scoped>
@@ -354,7 +394,7 @@ function addQuickComment(quickCommentText: string) {
 }
 
 .submission-document {
-  height: calc(100vh - 280px);
+  height: calc(100vh - 200px);
   overflow: scroll;
 
   .document-preview {
@@ -867,6 +907,46 @@ mark {
 .student-answer {
   margin-top: 6px;
   border-left-color: #67c23a;
+}
+
+.ai-sync-section {
+  margin-top: 16px;
+  padding: 12px 12px 4px 12px;
+  background: #f8fafc;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 4px;
+
+  .ai-row {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 12px;
+
+    .ai-label {
+      width: 56px;
+      color: #606266;
+      flex: 0 0 auto;
+    }
+
+    .ai-question,
+    .ai-answer {
+      flex: 1;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .text-output a {
+      color: #409eff;
+    }
+
+    .media-video {
+      max-width: 100%;
+      border-radius: 4px;
+    }
+
+    .media-audio {
+      width: 100%;
+    }
+  }
 }
 
 .example {
