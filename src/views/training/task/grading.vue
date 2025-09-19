@@ -75,32 +75,32 @@
 
                       <el-divider content-position="left">AI 同步</el-divider>
                       <div
-                        v-if="step.aiInputContent || step.aiOutputContent"
+                        v-if="step.aiToolOption"
                         class="ai-sync-section"
                       >
                         <div class="ai-row">
                           <span class="ai-label">提问：</span>
-                          <div class="ai-question">{{ step.aiInputContent || '—' }}</div>
+                          <div class="ai-question">{{ step.aiToolOption.prompt || '—' }}</div>
                         </div>
 
                         <div class="ai-row">
                           <span class="ai-label">回答：</span>
                           <div class="ai-answer">
-                            <template v-if="step.aiType === 'image'">
-                              <img v-if="step.aiOutputContent" :src="step.aiOutputContent" alt="AI 生成图片" />
+                            <template v-if="step.aiToolOption.type === 'image'">
+                              <img v-if="step.aiToolOption.outputContent" :src="step.aiToolOption.outputContent" alt="AI 生成图片" />
                               <span v-else>—</span>
                             </template>
-                            <template v-else-if="step.aiType === 'video'">
-                              <video v-if="step.aiOutputContent" :src="step.aiOutputContent" controls class="media-video"></video>
+                            <template v-else-if="step.aiToolOption.type === 'video'">
+                              <video v-if="step.aiToolOption.outputContent" :src="step.aiToolOption.outputContent" controls class="media-video"></video>
                               <span v-else>—</span>
                             </template>
-                            <template v-else-if="step.aiType === 'music'">
-                              <audio v-if="step.aiOutputContent" :src="step.aiOutputContent" controls class="media-audio"></audio>
+                            <template v-else-if="step.aiToolOption.type === 'music'">
+                              <audio v-if="step.aiToolOption.outputContent" :src="step.aiToolOption.outputContent" controls class="media-audio"></audio>
                               <span v-else>—</span>
                             </template>
                             <template v-else>
                               <div class="text-output">
-                                <span>{{ step.aiOutputContent || '—' }}</span>
+                                <span>{{ step.aiToolOption.outputContent || '—' }}</span>
                               </div>
                             </template>
                           </div>
