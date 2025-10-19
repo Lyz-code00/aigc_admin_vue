@@ -36,12 +36,7 @@
         />
       </el-form-item>
       <el-form-item label="类型" prop="type">
-        <el-select
-          v-model="queryParams.type"
-          class="!w-240px"
-          clearable
-          placeholder="请选择类型"
-        >
+        <el-select v-model="queryParams.type" class="!w-240px" clearable placeholder="请选择类型">
           <el-option
             v-for="dict in getStrDictOptions(DICT_TYPE.TRAINING_RESOURCE_CATEGORY)"
             :key="dict.value"
@@ -51,12 +46,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status">
-        <el-select
-          v-model="queryParams.status"
-          class="!w-240px"
-          clearable
-          placeholder="请选择状态"
-        >
+        <el-select v-model="queryParams.status" class="!w-240px" clearable placeholder="请选择状态">
           <el-option
             v-for="dict in getIntDictOptions(DICT_TYPE.TRAINING_GENERATION_STATUS)"
             :key="dict.value"
@@ -102,7 +92,7 @@
         </template>
       </el-table-column>
       <el-table-column align="center" label="问题" prop="inputContent" show-overflow-tooltip />
-      <el-table-column align="center" label="回答" prop="outputContent" show-overflow-tooltip >
+      <el-table-column align="center" label="回答" prop="outputContent" show-overflow-tooltip>
         <template #default="scope">
           <div v-if="scope.row.type === 'text'">{{ scope.row.outputContent }}</div>
           <div v-else-if="scope.row.type === 'image'">
@@ -120,7 +110,7 @@
             </audio>
           </div>
           <div v-else-if="scope.row.type === 'video'">
-            <video controls style="width: 100%; max-height: 100px;">
+            <video controls style="width: 100%; max-height: 100px">
               <source :src="scope.row.outputContent" type="video/mp4" />
               您的浏览器不支持视频元素。
             </video>
@@ -142,13 +132,7 @@
       />
       <el-table-column align="center" label="操作" width="100">
         <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            @click="handleDetail(scope.row.id)"
-          >
-            详情
-          </el-button>
+          <el-button link type="primary" @click="handleDetail(scope.row.id)"> 详情 </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -200,7 +184,7 @@
         <el-image
           :src="detailData.outputContent"
           :preview-src-list="[detailData.outputContent]"
-          style="max-width: 100%; max-height: 300px;"
+          style="max-width: 100%; max-height: 300px"
         />
       </div>
       <div v-else-if="detailData.type === 'music'">
@@ -212,7 +196,7 @@
       </div>
       <div v-else-if="detailData.type === 'video'">
         <div class="mb-2">{{ detailData.outputContent }}</div>
-        <video controls style="width: 100%; max-height: 300px;">
+        <video controls style="width: 100%; max-height: 300px">
           <source :src="detailData.outputContent" type="video/mp4" />
           您的浏览器不支持视频元素。
         </video>
@@ -227,9 +211,13 @@
 </template>
 
 <script lang="ts" setup>
-import {DICT_TYPE, getIntDictOptions, getStrDictOptions} from '@/utils/dict'
+import { DICT_TYPE, getIntDictOptions, getStrDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
-import {generationVO, getGenerationPageApi, getGenerationDetailApi} from '@/api/AIGC/usage/generation'
+import {
+  generationVO,
+  getGenerationPageApi,
+  getGenerationDetailApi
+} from '@/api/AIGC/usage/generation'
 
 defineOptions({ name: 'GenerationStatus' })
 
@@ -261,7 +249,7 @@ const getList = async () => {
   try {
     // 处理时间范围参数
     let params: any = { ...queryParams }
-    console.log(params.createTime,'这是查询时间')
+    console.log(params.createTime, '这是查询时间')
     const res = await getGenerationPageApi(params)
     list.value = res.list || []
     total.value = res.total || 0
@@ -289,7 +277,7 @@ const handleDetail = async (id: number) => {
   loading.value = true
   try {
     const res = await getGenerationDetailApi(id)
-    console.log(res,'这是详细信息')
+    console.log(res, '这是详细信息')
     detailData.value = { ...res }
     detailVisible.value = true
   } catch (error: any) {

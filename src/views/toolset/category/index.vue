@@ -36,7 +36,12 @@
           <Icon class="mr-5px" icon="ep:refresh" />
           重置
         </el-button>
-        <el-button plain type="primary" @click="openForm('create')">
+        <el-button
+          v-hasPermi="['*:*:*', 'toolset:category:create']"
+          plain
+          type="primary"
+          @click="openForm('create')"
+        >
           <Icon class="mr-5px" icon="ep:plus" />
           新增
         </el-button>
@@ -64,10 +69,22 @@
       />
       <el-table-column align="center" label="操作">
         <template #default="scope">
-          <el-button link type="primary" @click="openForm('update', scope.row.id)">
+          <el-button
+            v-hasPermi="['*:*:*', 'toolset:category:edit']"
+            link
+            type="primary"
+            @click="openForm('update', scope.row.id)"
+          >
             修改
           </el-button>
-          <el-button link type="danger" @click="handleDelete(scope.row)"> 删除 </el-button>
+          <el-button
+            v-hasPermi="['*:*:*', 'toolset:category:delete']"
+            link
+            type="danger"
+            @click="handleDelete(scope.row)"
+          >
+            删除
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -145,11 +162,11 @@ const handleDelete = async (row: object) => {
     await message.delConfirm('确定要删除分类【' + row.name + '】吗？')
     // 调用删除接口
     await ToolCategoryApi.deleteToolCategoryApi(row.id)
-    message.success('删除'+ row.name + '成功')
+    message.success('删除' + row.name + '成功')
     // 刷新列表
     await getList()
   } catch {
-    message.error('删除'+ row.name + '失败或取消')
+    message.error('删除' + row.name + '失败或取消')
   }
 }
 

@@ -18,7 +18,12 @@
         />
       </el-form-item>
       <el-form-item label="类别" prop="categoryCode">
-        <el-select v-model="queryParams.categoryCode" placeholder="选择类别" clearable class="!w-240px">
+        <el-select
+          v-model="queryParams.categoryCode"
+          placeholder="选择类别"
+          clearable
+          class="!w-240px"
+        >
           <el-option
             v-for="category in getIntDictOptions(DICT_TYPE.TRAINING_CASE_CATEGORY)"
             :key="category.value"
@@ -48,7 +53,14 @@
       <el-form-item>
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-10px" /> 重置</el-button>
-        <el-dropdown split-button type="primary" class="ml-5px"  @click="openForm('create')" @command="handleCommand">
+        <el-dropdown
+          v-hasPermi="['*:*:*', 'case:management:create']"
+          split-button
+          type="primary"
+          class="ml-5px"
+          @click="openForm('create')"
+          @command="handleCommand"
+        >
           <Icon icon="ep:plus" /> 新增案例
           <template #dropdown>
             <el-dropdown-menu>
@@ -80,12 +92,7 @@
       </el-table-column>
       <el-table-column label="标签" align="center" prop="label" width="150">
         <template #default="scope">
-          <el-tag
-            v-for="label in scope.row.labelArray"
-            :key="label"
-            size="small"
-            class="mr-1"
-          >
+          <el-tag v-for="label in scope.row.labelArray" :key="label" size="small" class="mr-1">
             {{ label }}
           </el-tag>
         </template>
@@ -107,6 +114,7 @@
         <template #default="scope">
           <div class="flex justify-center gap-1">
             <el-button
+              v-hasPermi="['*:*:*', 'case:management:view']"
               type="primary"
               link
               size="small"
@@ -115,6 +123,7 @@
               查看
             </el-button>
             <el-button
+              v-hasPermi="['*:*:*', 'case:management:edit']"
               type="info"
               link
               size="small"
@@ -123,6 +132,7 @@
               编辑
             </el-button>
             <el-button
+              v-hasPermi="['*:*:*', 'case:management:delete']"
               link
               type="danger"
               size="small"
@@ -131,6 +141,7 @@
               删除
             </el-button>
             <el-button
+              v-hasPermi="['*:*:*', 'case:management:status']"
               link
               size="small"
               :type="scope.row.status === 1 ? 'success' : 'warning'"
@@ -199,7 +210,7 @@ const viewRef = ref() // 查看弹窗
 
 /** 处理标签数据 */
 const handleLabelData = (data: CaseBaseVO[]) => {
-  return data.map(item => ({
+  return data.map((item) => ({
     ...item,
     labelArray: item.label ? item.label.split('，').filter(Boolean) : []
   }))
@@ -261,7 +272,9 @@ const createCase = async (data: Partial<CaseBaseVO>) => {
     await CaseApi.createCaseBase({
       ...data,
       categoryCode: data.categoryCode || categories.value[0].value,
-      categoryName: categories.value.find(item => item.value === data.categoryCode)?.label || categories.value[0].label
+      categoryName:
+        categories.value.find((item) => item.value === data.categoryCode)?.label ||
+        categories.value[0].label
     } as CaseBaseVO)
     message.success('创建成功')
     await getList()
@@ -311,7 +324,7 @@ const editCase = (row: CaseBaseVO) => {
 
 /** 获取类别标签 */
 const getCategoryLabel = (value: string) => {
-  const category = categories.value.find(item => item.value === value)
+  const category = categories.value.find((item) => item.value === value)
   return category ? category.label : value
 }
 

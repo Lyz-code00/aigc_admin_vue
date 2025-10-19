@@ -51,7 +51,12 @@
           <Icon class="mr-5px" icon="ep:refresh" />
           重置
         </el-button>
-        <el-button plain type="primary" @click="openForm('create')">
+        <el-button
+          v-hasPermi="['*:*:*', 'toolset:website:create']"
+          plain
+          type="primary"
+          @click="openForm('create')"
+        >
           <Icon class="mr-5px" icon="ep:plus" />
           新增
         </el-button>
@@ -94,10 +99,22 @@
       />
       <el-table-column align="center" label="操作" width="150">
         <template #default="scope">
-          <el-button link type="primary" @click="openForm('update', scope.row.id)">
+          <el-button
+            v-hasPermi="['*:*:*', 'toolset:website:edit']"
+            link
+            type="primary"
+            @click="openForm('update', scope.row.id)"
+          >
             修改
           </el-button>
-          <el-button link type="danger" @click="handleDelete(scope.row.id)"> 删除 </el-button>
+          <el-button
+            v-hasPermi="['*:*:*', 'toolset:website:delete']"
+            link
+            type="danger"
+            @click="handleDelete(scope.row.id)"
+          >
+            删除
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
