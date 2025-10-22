@@ -276,13 +276,15 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    const { confirmPassword, password, ...submitData } = formData.value
+    // 创建时需要携带 password，更新时不应提交 password
+    const { confirmPassword, ...baseData } = formData.value
 
     if (formType.value === 'create') {
-      await UserApi.createUser(submitData as UserApi.UserVO)
+      await UserApi.createUser(baseData as UserApi.UserVO)
       message.success('创建学生成功')
     } else {
-      await UserApi.updateUser(submitData as UserApi.UserVO)
+      const { password, ...updateData } = baseData
+      await UserApi.updateUser(updateData as UserApi.UserVO)
       message.success('更新学生成功')
     }
     dialogVisible.value = false

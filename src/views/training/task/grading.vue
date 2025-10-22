@@ -18,9 +18,9 @@
             <div class="clearfix">
               <span>作业内容</span>
               <el-dropdown style="float: right; cursor: pointer" @command="handleCommand">
-                <span class="el-dropdown-link">
-                  操作<i class="el-icon-arrow-down el-icon--right"></i>
-                </span>
+                <!--<span class="el-dropdown-link">
+                  操作<i class="el-icon-arrow-down el-icon&#45;&#45;right"></i>
+                </span>-->
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="download">下载文件</el-dropdown-item>
@@ -80,7 +80,7 @@
                       >
                         <div class="ai-row">
                           <span class="ai-label">提问：</span>
-                          <div class="ai-question">{{ step.aiToolOption.prompt || '—' }}</div>
+                          <div class="ai-question">{{ step.aiToolOption.inputContent || '—' }}</div>
                         </div>
 
                         <div class="ai-row">
