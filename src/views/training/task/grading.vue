@@ -66,14 +66,15 @@
                         <h3 class="step-title">{{ step.name }}</h3>
                       </div>
                       <div class="step-content" v-html="step.describeContent"></div>
-                     <!-- <div v-if="step.promptWords" class="student-action">
-                        <b>学生操作记录：</b>{{ step.promptWords }}
-                      </div>-->
                       <div v-if="step.answer" class="student-answer">
                         <b>学生回答：</b><span v-html="step.answer"></span>
                       </div>
+                      <div v-else class="student-answer">
+                        <b>提示：</b>
+                        <span>学生未提交当前步骤答案</span>
+                      </div>
 
-                      <el-divider content-position="left">AI 同步</el-divider>
+                      <el-divider v-if="step.aiToolOption" content-position="left">AI 同步</el-divider>
                       <div
                         v-if="step.aiToolOption"
                         class="ai-sync-section"
