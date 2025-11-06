@@ -23,6 +23,11 @@ const setDefaultTheme = () => {
   appStore.setIsDark(isDarkTheme)
 }
 setDefaultTheme()
+
+// 打印版本号
+onMounted(() => {
+  console.log(`应用版本号: V1.0.1`)
+})
 </script>
 <template>
   <ConfigGlobal :size="currentSize">
