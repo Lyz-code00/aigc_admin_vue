@@ -52,7 +52,6 @@
           重置
         </el-button>
         <el-button
-          v-hasPermi="['*:*:*', 'toolset:website:create']"
           plain
           type="primary"
           @click="openForm('create')"
@@ -100,7 +99,6 @@
       <el-table-column align="center" label="操作" width="150">
         <template #default="scope">
           <el-button
-            v-hasPermi="['*:*:*', 'toolset:website:edit']"
             link
             type="primary"
             @click="openForm('update', scope.row.id)"
@@ -108,7 +106,6 @@
             修改
           </el-button>
           <el-button
-            v-hasPermi="['*:*:*', 'toolset:website:delete']"
             link
             type="danger"
             @click="handleDelete(scope.row.id)"

@@ -54,7 +54,6 @@
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-10px" /> 重置</el-button>
         <el-dropdown
-          v-hasPermi="['*:*:*', 'case:management:create']"
           split-button
           type="primary"
           class="ml-5px"
@@ -114,7 +113,6 @@
         <template #default="scope">
           <div class="flex justify-center gap-1">
             <el-button
-              v-hasPermi="['*:*:*', 'case:management:view']"
               type="primary"
               link
               size="small"
@@ -123,7 +121,6 @@
               查看
             </el-button>
             <el-button
-              v-hasPermi="['*:*:*', 'case:management:edit']"
               type="info"
               link
               size="small"
@@ -132,7 +129,6 @@
               编辑
             </el-button>
             <el-button
-              v-hasPermi="['*:*:*', 'case:management:delete']"
               link
               type="danger"
               size="small"
@@ -141,7 +137,6 @@
               删除
             </el-button>
             <el-button
-              v-hasPermi="['*:*:*', 'case:management:status']"
               link
               size="small"
               :type="scope.row.status === 1 ? 'success' : 'warning'"
