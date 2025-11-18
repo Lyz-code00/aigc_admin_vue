@@ -191,7 +191,7 @@ const editorConfig = {
         'tenant-id': getTenantId()
       },
       withCredentials: true,
-      timeout: 5 * 1000,
+      timeout: 30 * 1000,
       fieldName: 'file',
       onFailed(file: File, res: any) {
         alert(res.message)
@@ -211,7 +211,7 @@ const editorConfig = {
     },
     uploadVideo: {
       server: UPLOAD_URL,
-      maxFileSize: 20 * 1024 * 1024, // 100MB
+      maxFileSize: 300 * 1024 * 1024, // 300MB
       maxNumberOfFiles: 5,
       allowedFileTypes: ['video/*'],
       headers: {
@@ -220,13 +220,13 @@ const editorConfig = {
         'tenant-id': getTenantId()
       },
       withCredentials: true,
-      timeout: 15 * 1000,
+      timeout: 300 * 1000,
       fieldName: 'file',
       onFailed() {
-        message.warning('视频大小不能超过 20MB')
+        message.warning('视频大小不能超过 300MB')
       },
       onError() {
-        message.warning('视频大小不能超过 20MB')
+        message.warning('本地视频上传失败')
       },
       // 将服务端返回的视频 URL 插入到编辑器
       customInsert(res: any, insertFn: (url: string, alt: string, href: string) => void) {

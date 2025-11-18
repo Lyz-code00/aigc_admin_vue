@@ -105,7 +105,7 @@ const editorConfig = computed((): IEditorConfig => {
           },
 
           // 超时时间，默认为 10 秒
-          timeout: 15 * 1000, // 15 秒
+          timeout: 30 * 1000, // 30 秒
 
           // form-data fieldName，后端接口参数名称，默认值wangeditor-uploaded-image
           fieldName: 'file',
@@ -138,8 +138,8 @@ const editorConfig = computed((): IEditorConfig => {
         },
         ['uploadVideo']: {
           server: getUploadUrl(),
-          // 单个文件的最大体积限制，默认为 10M
-          maxFileSize: 10 * 1024 * 1024,
+          // 单个文件的最大体积限制，默认为 300M
+          maxFileSize: 300 * 1024 * 1024,
           // 最多可上传几个文件，默认为 100
           maxNumberOfFiles: 10,
           // 选择文件时的类型限制，默认为 ['video/*'] 。如不想限制，则设置为 []
@@ -153,7 +153,7 @@ const editorConfig = computed((): IEditorConfig => {
           },
 
           // 超时时间，默认为 30 秒
-          timeout: 15 * 1000, // 15 秒
+          timeout: 30 * 1000, // 30 秒
 
           // form-data fieldName，后端接口参数名称，默认值wangeditor-uploaded-image
           fieldName: 'file',

@@ -100,7 +100,7 @@ const editorConfig = {
         'tenant-id': getTenantId()
       },
       withCredentials: true,
-      timeout: 5 * 1000,
+      timeout: 30 * 1000,
       fieldName: 'file',
       onFailed(file: File, res: any) {
         alert(res.message)
@@ -120,7 +120,7 @@ const editorConfig = {
     },
     uploadVideo: {
       server: UPLOAD_URL,
-      maxFileSize: 20 * 1024 * 1024, // 20MB
+      maxFileSize: 300 * 1024 * 1024, // 300M
       maxNumberOfFiles: 5,
       allowedFileTypes: ['video/*'],
       headers: {
@@ -129,10 +129,10 @@ const editorConfig = {
         'tenant-id': getTenantId()
       },
       withCredentials: true,
-      timeout: 15 * 1000,
+      timeout: 30 * 1000,
       fieldName: 'file',
       // 上传前校验并友好提示
-     /*  onBeforeUpload(file: File) {
+      /*  onBeforeUpload(file: File) {
         console.log(file,'这是上传视频前')
         const isLt10M = file.size <= 40 * 1024 * 1024
         console.log(file.size,'文件大小')
@@ -143,7 +143,7 @@ const editorConfig = {
         return file
       }, */
       onError() {
-        message.warning('视频大小不能超过 20MB')
+        message.warning('视频大小不能超过 300MB')
       },
       // 将服务端返回的视频 URL 插入到编辑器
       customInsert(res: any, insertFn: (url: string, alt: string, href: string) => void) {
@@ -180,7 +180,7 @@ const formRef = ref() // 表单 Ref
 const getCase = async (id: number) => {
   formLoading.value = true
   try {
-    formData.value =  await CaseApi.getCaseBaseDetail(id)
+    formData.value = await CaseApi.getCaseBaseDetail(id)
   } catch (error) {
     message.error('获取案例详情失败')
   } finally {
