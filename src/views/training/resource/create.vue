@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container" ref="appContainerRef">
     <div class="page-header">
       <el-page-header @back="goBack" :content="pageTitle" />
     </div>
@@ -123,6 +123,7 @@ import {
   updateResourceApi
 } from '@/api/AIGC/training/resource'
 import { ElLoading } from 'element-plus'
+import type { LoadingInstance } from 'element-plus'
 import { Editor } from '@/components/Editor'
 import { IEditorConfig } from '@wangeditor/editor'
 import { getAccessToken, getTenantId } from '@/utils/auth'
@@ -169,10 +170,87 @@ const rules = {
 // 表单引用
 const resourceFormRef = ref()
 const submitting = ref(false)
+const appContainerRef = ref<HTMLElement | null>(null)
+const videoLoadingInstance = ref<LoadingInstance | null>(null)
+let removeVideoLoadingListeners: (() => void) | null = null
 
 // 上传地址
 const UPLOAD_URL =
   import.meta.env.VITE_BASE_URL + import.meta.env.VITE_API_URL + '/infra/file/upload'
+
+const setVideoLoadingPosition = () => {
+  if (!appContainerRef.value || !videoLoadingInstance.value) return
+  const maskEl =
+    ((videoLoadingInstance.value as any).el as HTMLElement | undefined) ||
+    ((videoLoadingInstance.value as any).$el as HTMLElement | undefined)
+  if (!maskEl) return
+  const spinnerEl = maskEl.querySelector('.el-loading-spinner') as HTMLElement | null
+  if (!spinnerEl) return
+
+  const updatePosition = () => {
+    if (!appContainerRef.value) return
+    const rect = appContainerRef.value.getBoundingClientRect()
+    const visibleTop = Math.max(rect.top, 0)
+    const visibleBottom = Math.min(rect.bottom, window.innerHeight)
+    const visibleHeight = Math.max(visibleBottom - visibleTop, 0)
+    const centerY =
+      visibleHeight > 0 ? visibleTop + visibleHeight / 2 : Math.min(Math.max(rect.top, 0), window.innerHeight / 2)
+    const centerX = rect.left + rect.width / 2
+    spinnerEl.style.position = 'fixed'
+    spinnerEl.style.left = `${centerX}px`
+    spinnerEl.style.top = `${centerY}px`
+    spinnerEl.style.transform = 'translate(-50%, -50%)'
+    spinnerEl.style.zIndex = 'var(--el-loading-mask-z-index, 2000)'
+  }
+
+  updatePosition()
+
+  const handleViewportChange = () => updatePosition()
+  window.addEventListener('scroll', handleViewportChange, true)
+  window.addEventListener('resize', handleViewportChange)
+  removeVideoLoadingListeners = () => {
+    window.removeEventListener('scroll', handleViewportChange, true)
+    window.removeEventListener('resize', handleViewportChange)
+    spinnerEl.style.position = ''
+    spinnerEl.style.left = ''
+    spinnerEl.style.top = ''
+    spinnerEl.style.transform = ''
+    spinnerEl.style.zIndex = ''
+  }
+}
+
+const clearVideoLoadingPosition = () => {
+  if (removeVideoLoadingListeners) {
+    removeVideoLoadingListeners()
+    removeVideoLoadingListeners = null
+  }
+}
+
+const startVideoUpload = () => {
+  clearVideoLoadingPosition()
+  if (videoLoadingInstance.value) return
+  const loadingOptions: Parameters<typeof ElLoading.service>[0] = appContainerRef.value
+    ? {
+        text: '视频上传',
+        target: appContainerRef.value
+      }
+    : {
+        lock: true,
+        text: '视频上传',
+        fullscreen: true
+      }
+  videoLoadingInstance.value = ElLoading.service(loadingOptions)
+  if (appContainerRef.value) {
+    setVideoLoadingPosition()
+  }
+}
+
+const finishVideoUpload = () => {
+  clearVideoLoadingPosition()
+  if (!videoLoadingInstance.value) return
+  videoLoadingInstance.value.close()
+  videoLoadingInstance.value = null
+}
 
 // 富文本编辑器配置
 const editorConfig = {
@@ -222,14 +300,24 @@ const editorConfig = {
       withCredentials: true,
       timeout: 300 * 1000,
       fieldName: 'file',
+      onBeforeUpload(file: File) {
+        startVideoUpload()
+        return file
+      },
+      onSuccess() {
+        finishVideoUpload()
+      },
       onFailed() {
+        finishVideoUpload()
         message.warning('视频大小不能超过 300MB')
       },
       onError() {
+        finishVideoUpload()
         message.warning('本地视频上传失败')
       },
       // 将服务端返回的视频 URL 插入到编辑器
       customInsert(res: any, insertFn: (url: string, alt: string, href: string) => void) {
+        finishVideoUpload()
         if (res.code === 0 && res.data) {
           insertFn(res.data, 'mp4', res.data)
         } else {
@@ -426,6 +514,11 @@ onMounted(async () => {
       router.push('/training/resource')
     }
   }
+})
+
+onBeforeUnmount(() => {
+  finishVideoUpload()
+  clearVideoLoadingPosition()
 })
 </script>
 
